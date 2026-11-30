@@ -54,4 +54,4 @@ src/*.o
 src/*.so
 src/*.dll
 .positai
-.sh
+*.sh
