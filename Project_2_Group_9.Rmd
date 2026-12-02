@@ -1,0 +1,29 @@
+---
+title: "Dashboard"
+author: "Arjit Sama, Arnav Kumar, and Sophia Gavasheli"
+output:
+  flexdashboard::flex_dashboard:
+    orientation: columns
+    vertical_layout: fill
+    theme: flatly
+---
+
+# Abstract
+
+
+# Introduction to the Data
+
+
+# Data Dictionary
+
+
+# Exploratory Data 
+
+
+# Methods and Results
+
+
+# Conclusions
+
+
+# Team Contributions and References
