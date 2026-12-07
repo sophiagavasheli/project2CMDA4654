@@ -1,6 +1,6 @@
 # project2CMDA4654
 
-regression questions
+regression questions:
 
 1. regression tree + random forest - ??
 2. method 2 - ??
