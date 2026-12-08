@@ -1,5 +1,12 @@
 # project2CMDA4654
 
+how to use flexdashboard:
+-  i specified custom theming
+-  `#` makes a page
+-  `##` makes a column
+-  `###` makes a heading
+
+
 regression questions:
 
 1. Can current season player statistics predict next season points per game? - Regression Tree and Random Forest
