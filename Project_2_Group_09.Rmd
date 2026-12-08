@@ -1,42 +1,265 @@
 ---
-title: "Dashboard"
-author: "Arjit Sama, Arnav Kumar, and Sophia Gavasheli"
+title: "Analyzing and Predicting NBA Player Performance"
 output:
   flexdashboard::flex_dashboard:
     orientation: columns
-    vertical_layout: fill
-    theme: flatly
+    vertical_layout: scroll
+    theme: cosmo
+    css: theme.css
 ---
+
+```{r setup, include=FALSE}
+library(knitr)
+library(ggplot2)
+library(patchwork)
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 8,
+  fig.height = 5,
+  fig.align = "center",
+  out.width = "70%"
+)
+
+def.chunk.hook  <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(chunk = function(x, options) {
+  x <- def.chunk.hook(x, options)
+  paste0("\n \\", "footnotesize","\n\n", x, "\n\n \\normalsize")
+})
+
+knitr::opts_chunk$set(comment = "") # removes ## in output
+
+source("eda.R")
+```
 
 # Abstract
 
+## 
+```{r}
+include_graphics("nba.png")
+```
 
-# Introduction to the Data
+##
 
+abstract
 
-# Data Dictionary
-
-
-# Exploratory Data 
-
-
-# Methods and Results
-
-## Overview of Research Questions
- 
-1. 
-2. 
- 
+# Data and Dictionary
 
 
-## question 1 
+# Exploratory Data Analysis
+
+### Points per Game
+
+The first performance variable we became interested in exploring was points per game.
 
 
+```{r}
+p1 + p6 
 
-## question 2
+p7 + p8
+```
+explanation
 
+
+### Player Efficiency Rating
+
+The second performance variable we explored was player efficiency rating (PER) which summarizes a players contributions, adjusted for playing time and league pace.
+
+```{r}
+p2 + p5
+
+p9 + p10
+
+p11
+```
+
+### Breakout and Returning Seasons
+
+```{r}
+p12 + p13
+
+p14 + p15
+```
+
+### Player Positions
+
+```{r}
+trb + ast
+```
+
+
+### Overview of Research Questions
+
+This EDA motivated the following research questions:
+
+**Regression Questions:**
+
+1. Can current season player statistics predict next season points per game? *Method: Regression Tree and Random Forest*
+
+2. Can current season player statistics predict next season player efficiency rating (PER)? *Method: Multiple Linear Regression*
+
+3. How does player efficiency vary with age, and at what age does predicted efficiency peak?*Method: Natural Cubic Splines*
+
+**Classification Questions:**
+
+4. Can we predict whether a player will experience a breakout season the following year? *Method: Classification Tree and Random Forest*
+
+5. Can we predict whether a player will return to the NBA the following season? *Method: Logistic Regression*
+
+6. Can we classify an NBA player's position based on their statistical playing profile? *Method: K-nearest Neighbors*
+
+
+# Question 1 {data-navmenu="Methods and Results"}
+
+### Question 
+
+Can current season player statistics predict next season points per game?
+
+
+### Variables
+
+text
+
+### Results
+
+text
+
+### Baseline Comparison
+
+text
+
+### Answering the Question
+
+text
+
+# Question 2 {data-navmenu="Methods and Results"}
+
+### Question 
+
+Can current season player statistics predict next season player efficiency rating (PER)?
+
+
+### Variables
+
+text
+
+### Results
+
+text
+
+### Baseline Comparison
+
+text
+
+### Answering the Question
+
+text
+
+# Question 3 {data-navmenu="Methods and Results"}
+
+### Question 
+
+How does player efficiency vary with age, and at what age does predicted efficiency peak? 
+
+
+### Variables
+
+text
+
+### Results
+
+text
+
+### Baseline Comparison
+
+text
+
+### Answering the Question
+
+text
+
+# Question 4 {data-navmenu="Methods and Results"}
+
+### Question 
+
+Can we predict whether a player will experience a breakout season the following year?
+
+
+### Variables
+
+text
+
+### Results
+
+text
+
+### Baseline Comparison
+
+text
+
+### Answering the Question
+
+text
+
+# Question 5 {data-navmenu="Methods and Results"}
+
+### Question 
+
+Can we predict whether a player will return to the NBA the following season?
+
+
+### Variables
+
+text
+
+### Results
+
+text
+
+### Baseline Comparison
+
+text
+
+### Answering the Question
+
+text
+
+# Question 6 {data-navmenu="Methods and Results"}
+
+### Question 
+
+Can we classify an NBA player's position based on their statistical playing profile? 
+
+
+### Variables
+
+text
+
+### Results
+
+text
+
+### Baseline Comparison
+
+text
+
+### Answering the Question
+
+text
 
 # Conclusions
 
 
 # Team Contributions and References
+
+### References
+
+### Contributions
+
+**Arnav Kumar:** Finding the dataset, data cleaning and EDA, research questions 4 and 5
+
+**Arjit Sama:** Research questions 3 and 6, 
+
+**Sophia Gavasheli:** Research questions 1 and 2, dashboard theme, 

@@ -132,22 +132,8 @@ nba_test_future <- nba_eda %>%
   filter(season %in% c(2023, 2024))
 
 
-theme_nba <- theme_minimal(base_size = 12) +
-  theme(
-    plot.title = element_text(
-      face = "bold",
-      size = 14
-    ),
-    plot.subtitle = element_text(
-      color = "gray40"
-    ),
-    panel.grid.minor = element_blank(),
-    axis.title = element_text(face = "bold"),
-    legend.position = "bottom"
-  )
-
-nba_blue <- "#17408B"
-nba_red <- "#C9082A"
+blue <- "#17408B"
+red <- "#C9082A"
 
 performance_summary <- nba_explore %>%
   select(
@@ -182,34 +168,35 @@ print(performance_summary, width = Inf)
 p1 <- ggplot(nba_explore, aes(x = pts)) +
   geom_histogram(
     binwidth = 1,
-    fill = nba_blue,
+    fill = blue,
     color = "white"
   ) +
   geom_vline(
     xintercept = mean(nba_explore$pts, na.rm = TRUE),
-    color = nba_red,
+    color = red,
     linetype = "dashed",
     linewidth = 1
   ) +
   labs(
     title = "Distribution of Points per Game",
+    subtitle = "Dashed line: mean PPG",
     x = "Points per Game",
     y = "Player-Season Count"
   ) +
-  theme_nba
+  theme_minimal()
 
 p1
 
 
 p2 <- ggplot(nba_explore, aes(x = per)) +
   geom_histogram(
-    binwidth = 1,
-    fill = nba_blue,
+    binwidth = 3,
+    fill = blue,
     color = "white"
   ) +
   geom_vline(
     xintercept = 15,
-    color = nba_red,
+    color = red,
     linetype = "dashed",
     linewidth = 1
   ) +
@@ -219,14 +206,14 @@ p2 <- ggplot(nba_explore, aes(x = per)) +
     x = "Player Efficiency Rating (PER)",
     y = "Player-Season Count"
   ) +
-  theme_nba
+  theme_minimal()
 
 p2
 
 p3 <- ggplot(nba_explore, aes(x = minutes_per_game)) +
   geom_histogram(
     binwidth = 2,
-    fill = nba_blue,
+    fill = blue,
     color = "white"
   ) +
   labs(
@@ -234,14 +221,14 @@ p3 <- ggplot(nba_explore, aes(x = minutes_per_game)) +
     x = "Minutes per Game",
     y = "Player-Season Count"
   ) +
-  theme_nba
+  theme_minimal()
 
 p3
 
 p4 <- ggplot(nba_explore, aes(x = ws)) +
   geom_histogram(
     binwidth = 0.5,
-    fill = nba_blue,
+    fill = blue,
     color = "white"
   ) +
   labs(
@@ -249,7 +236,7 @@ p4 <- ggplot(nba_explore, aes(x = ws)) +
     x = "Win Shares",
     y = "Player-Season Count"
   ) +
-  theme_nba
+  theme_minimal()
 
 p4
 
@@ -293,13 +280,13 @@ p5 <- ggplot(
   aes(x = total_minutes, y = per)
 ) +
   geom_point(
-    color = nba_blue,
+    color = blue,
     alpha = 0.35,
     size = 1.5
   ) +
   geom_hline(
     yintercept = 15,
-    color = nba_red,
+    color = red,
     linetype = "dashed"
   ) +
   labs(
@@ -307,23 +294,62 @@ p5 <- ggplot(
     x = "Total Minutes Played",
     y = "Player Efficiency Rating (PER)"
   ) +
-  theme_nba
+  theme_minimal()
 
 p5
+
+p6 = ggplot(nba_explore, aes(x = ts_pct, y = pts)) +
+  geom_point(
+    color = blue,
+    alpha = 0.35,
+    size = 1.5
+  ) +
+  labs(
+    title = "Points per Game vs True Shooting Percentage",
+    x = "True Shooting Percentage",
+    y = "Points per Game"
+  ) +
+  theme_minimal()
+
+p7 = ggplot(nba_explore, aes(x = games_started, y = pts)) +
+  geom_point(
+    color = blue,
+    alpha = 0.35,
+    size = 1.5
+  ) +
+  labs(
+    title = "Points per Game vs Games Started",
+    x = "Games Started",
+    y = "Points per Game"
+  ) +
+  theme_minimal()
+
+p8 = ggplot(nba_explore, aes(x = drb_pct, y = pts)) +
+  geom_point(
+    color = blue,
+    alpha = 0.35,
+    size = 1.5
+  ) +
+  labs(
+    title = "Points per Game vs Defensive Rebound Percentage",
+    x = "Defensive Rebound Percentage",
+    y = "Points per Game"
+  ) +
+  theme_minimal()
+
 
 nba_qualified <- nba_explore %>%
   filter(total_minutes >= 250)
 
-
 p2_qualified <- ggplot(nba_qualified, aes(x = per)) +
   geom_histogram(
     binwidth = 1,
-    fill = nba_blue,
+    fill = blue,
     color = "white"
   ) +
   geom_vline(
     xintercept = 15,
-    color = nba_red,
+    color = red,
     linetype = "dashed",
     linewidth = 1
   ) +
@@ -333,24 +359,40 @@ p2_qualified <- ggplot(nba_qualified, aes(x = per)) +
     x = "Player Efficiency Rating (PER)",
     y = "Player-Season Count"
   ) +
-  theme_nba
+  theme_minimal()
 
 p2_qualified
 
 
-ggplot(nba_qualified, aes(x = age, y = per)) +
-  geom_point(alpha = 0.2, color = "steelblue") +
-  geom_smooth(method = "loess", color = "red") +
+p9 = ggplot(nba_qualified, aes(x = age, y = per)) +
+  geom_point(color = blue,
+             alpha = 0.35,
+             size = 1.5) +
   labs(
     title = "Player Efficiency vs. Age",
+    subtitle = "Players with at least 250 total minutes",
     x = "Age",
     y = "Player Efficiency Rating (PER)"
   ) +
   theme_minimal()
 
+p10 = ggplot(nba_qualified, aes(x = ows, y = per)) +
+  geom_point(color = blue,
+             alpha = 0.35,
+             size = 1.5) +
+  labs(
+    title = "Player Efficiency vs. Offensive Win Shares",
+    subtitle = "Players with at least 250 total minutes",
+    x = "Offensive Win Shares",
+    y = "Player Efficiency Rating (PER)"
+  ) +
+  theme_minimal()
+
 ggplot(nba_explore, aes(x = pts, y = next_pts)) +
-  geom_point(alpha = 0.3, color = "steelblue") +
-  geom_smooth(method = "lm", color = "red") +
+  geom_point(color = blue,
+             alpha = 0.35,
+             size = 1.5) +
+  geom_smooth(method = "lm", color = red) +
   labs(
     title = "Current vs. Next-Season Points per Game",
     x = "Current Season PPG",
@@ -358,9 +400,11 @@ ggplot(nba_explore, aes(x = pts, y = next_pts)) +
   ) +
   theme_minimal()
 
-ggplot(nba_qualified, aes(x = per, y = next_per)) +
-  geom_point(alpha = 0.3, color = "steelblue") +
-  geom_smooth(method = "lm", color = "red") +
+p11 = ggplot(nba_qualified, aes(x = per, y = next_per)) +
+  geom_point(color = blue,
+             alpha = 0.35,
+             size = 1.5) +
+  geom_smooth(method = "lm", color = red) +
   labs(
     title = "Current vs. Next-Season PER",
     x = "Current Season PER",
@@ -368,8 +412,8 @@ ggplot(nba_qualified, aes(x = per, y = next_per)) +
   ) +
   theme_minimal()
 
-ggplot(nba_explore, aes(x = factor(breakout), y = age)) +
-  geom_boxplot(fill = "steelblue") +
+p12 = ggplot(nba_explore, aes(x = factor(breakout), y = age)) +
+  geom_boxplot(fill = blue) +
   labs(
     title = "Age by Breakout Status",
     x = "Breakout Status (0 = No, 1 = Yes)",
@@ -378,9 +422,9 @@ ggplot(nba_explore, aes(x = factor(breakout), y = age)) +
   scale_x_discrete(na.translate = FALSE) +
   theme_minimal()
 
-ggplot(nba_explore,
+p13 = ggplot(nba_explore,
        aes(x = factor(breakout), y = minutes_per_game)) +
-  geom_boxplot(fill = "steelblue") +
+  geom_boxplot(fill = blue) +
   labs(
     title = "Playing Time by Breakout Status",
     x = "Breakout Status (0 = No, 1 = Yes)",
@@ -389,10 +433,10 @@ ggplot(nba_explore,
   scale_x_discrete(na.translate = FALSE) +
   theme_minimal()
 
-ggplot(nba_explore,
+p14 = ggplot(nba_explore,
        aes(x = factor(returns_next_season),
            y = minutes_per_game)) +
-  geom_boxplot(fill = "steelblue") +
+  geom_boxplot(fill = blue) +
   labs(
     title = "Playing Time by Next-Season Return Status",
     x = "Returned Next Season (0 = No, 1 = Yes)",
@@ -400,9 +444,9 @@ ggplot(nba_explore,
   ) +
   theme_minimal()
 
-ggplot(nba_explore,
+p15 = ggplot(nba_explore,
        aes(x = factor(returns_next_season), y = age)) +
-  geom_boxplot(fill = "steelblue") +
+  geom_boxplot(fill = blue) +
   labs(
     title = "Age by Next-Season Return Status",
     x = "Returned Next Season (0 = No, 1 = Yes)",
@@ -410,8 +454,8 @@ ggplot(nba_explore,
   ) +
   theme_minimal()
 
-ggplot(nba_qualified, aes(x = position, y = trb)) +
-  geom_boxplot(fill = "steelblue") +
+trb = ggplot(nba_qualified, aes(x = position, y = trb)) +
+  geom_boxplot(fill = blue) +
   labs(
     title = "Rebounds per Game by Position",
     x = "Position",
@@ -419,8 +463,8 @@ ggplot(nba_qualified, aes(x = position, y = trb)) +
   ) +
   theme_minimal()
 
-ggplot(nba_qualified, aes(x = position, y = ast)) +
-  geom_boxplot(fill = "steelblue") +
+ast = ggplot(nba_qualified, aes(x = position, y = ast)) +
+  geom_boxplot(fill = blue) +
   labs(
     title = "Assists per Game by Position",
     x = "Position",
