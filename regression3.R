@@ -204,8 +204,8 @@ ggplot(nba_eff, aes(x = age, y = per)) +
 # early and mid 20s, hits its peak at 28 years old, and then declines during his 30s.
 # Linear regression would not work well in this case, because it allows only one slope
 # for a line, while a spline function matches the data significantly better. On the
-# testing dataset the spline model scored an RMSE of [X], beating not only the null
-# model ([Y]), but also the linear fit ([Z]). Nevertheless, age itself accounts for a
+# testing dataset the spline model scored an RMSE of 4.35, beating not only the null
+# model (4.41), but also the linear fit (4.39). Nevertheless, age itself accounts for a
 # rather small proportion of variation in PER because players of the same age may
 # differ from each other substantially. One caveat should be mentioned here. Since only
 # the best players survive in the league till the age of 35, there is a selection bias
