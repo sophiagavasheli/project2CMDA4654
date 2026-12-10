@@ -12,6 +12,8 @@ output:
 library(knitr)
 library(ggplot2)
 library(patchwork)
+library(DT)
+library(kableExtra)
 
 knitr::opts_chunk$set(
   echo = FALSE,
@@ -20,18 +22,19 @@ knitr::opts_chunk$set(
   fig.width = 8,
   fig.height = 5,
   fig.align = "center",
-  out.width = "70%"
+  out.width = "70%",
+  comment = ""
 )
 
-def.chunk.hook  <- knitr::knit_hooks$get("chunk")
-knitr::knit_hooks$set(chunk = function(x, options) {
-  x <- def.chunk.hook(x, options)
-  paste0("\n \\", "footnotesize","\n\n", x, "\n\n \\normalsize")
-})
-
-knitr::opts_chunk$set(comment = "") # removes ## in output
-
 source("eda.R")
+source("data_dictionary.R")
+source("regression1.R")
+source("regression2.R")
+# source("regression3.R")
+# source("classification1.R")
+# source("classification2.R")
+# source("classification3.R")
+nba_data <- read.csv("data/nba_final.csv")
 ```
 
 # Abstract
@@ -47,48 +50,182 @@ abstract
 
 # Data and Dictionary
 
+### Data Overview
+
+Our dataset consists of individual NBA player statistics collected from the Basketball-Reference website. The dataset spans ten NBA seasons, from 2015-2016 through 2024-2025, and contains 5,386 observations of 53 variables. Each observation shows an individual player's statistical performance during a single NBA season. It includes demographic information, box score statistics, shooting statistics, and advanced performance metrics. The combination of traditional and advanced statistics allows us to explore player performance, predict future performance, and classify players based on their statistical playing profiles.
+
+### Data Collection and Cleaning
+
+The original data was collected from Basketball-Reference, which provides per game statistics and advanced statistics for all NBA players who played during that season. There were 20 different CSVs that we accessed to create our final dataset. For each of the 10 seasons from 2015-2016 through 2024-2025, there were two CSVs: one for per game statistics, and one for advanced statistics. We downloaded these 20 CSVs, cleaned, and merged them in R to make our final dataset.
+
+To clean the data, we standardized variable names and removed unnecessary columns, league average observations, and observations with missing or invalid player IDs. For players who played for multiple teams during a season, we kept their combined season statistics and deleted their individual team statistics to ensure that each player appeared only once per season. Then, we verified that the per game and advanced datasets contained the same players for each season before merging them by player ID and season. Our final dataset contains 5,386 observations, 53 variables, and 1,451 unique NBA players across 10 seasons.
+
+
+### Data Summary
+
+```{r}
+data_summary <- data.frame(
+  Statistic = c(
+    "Total Observations",
+    "Unique Players",
+    "Number of Variables",
+    "Number of Seasons",
+    "First Season",
+    "Last Season"
+  ),
+  Value = c(
+    nrow(nba_data),
+    length(unique(nba_data$player_id)),
+    ncol(nba_data),
+    length(unique(nba_data$season)),
+    min(nba_data$season),
+    max(nba_data$season)
+  )
+)
+
+kbl(data_summary) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"))
+```
+
+### Data Dictionary {data-height=850}
+
+The data dictionary provides descriptions, categories, and data types for all 53 variables included in our final dataset. The table is interactive, so users can search for and sort variables. 
+```{r}
+DT::datatable(
+  data_dictionary,
+  rownames = FALSE,
+  filter = "top",
+  height = "700px",
+  fillContainer = FALSE,
+  options = list(
+    pageLength = 10,
+    lengthMenu = c(10, 25, 53),
+    autoWidth = TRUE,
+    scrollX = TRUE
+  )
+)
+```
+
 
 # Exploratory Data Analysis
 
-### Points per Game
+### Points per Game {data-height=1600}
 
 The first performance variable we became interested in exploring was points per game.
 
+```{r, fig.width=10, fig.height=5, out.width="90%"}
+p6_dashboard <- p6 +
+  labs(title = "Points per Game vs.\nTrue Shooting Percentage")
 
-```{r}
-p1 + p6 
-
-p7 + p8
-```
-explanation
-
-
-### Player Efficiency Rating
-
-The second performance variable we explored was player efficiency rating (PER) which summarizes a players contributions, adjusted for playing time and league pace.
-
-```{r}
-p2 + p5
-
-p9 + p10
-
-p11
+(p1 + p6_dashboard) &
+  theme(
+    plot.title = element_text(size = 12),
+    plot.subtitle = element_text(size = 10)
+  )
 ```
 
-### Breakout and Returning Seasons
+The distribution of points per game is right skewed, with most player season observations averaging less than 10 points per game. A small subset of players average more than 20 points per game, which creates the long right tail of the distribution. Looking at the relationship between points per game and true shooting percentage, we can see that higher scoring players generally have higher shooting efficiency than the least efficient players. There is considerable variation in points per game among players with similar true shooting percentages, which shows that shooting efficiency alone is not enough to explain scoring performance. 
 
-```{r}
-p12 + p13
+```{r, fig.width=10, fig.height=5, out.width="90%"}
+p8_dashboard <- p8 +
+  labs(title = "Points per Game vs.\nDefensive Rebound Percentage")
 
-p14 + p15
+(p7 + p8_dashboard) &
+  theme(
+    plot.title = element_text(size = 12),
+    plot.subtitle = element_text(size = 10)
+  )
 ```
 
-### Player Positions
+We can see a sort of positive relationship between games started and points per game, as players who start more games tend to average more points. This suggests that a player's role on their team and playing opportunities are important factors when examining scoring performance. On the other hand, there is no clear relationship between defenseive rebound percentage and points per game. These observations motivate us to investigate whether a combination of current season player statistics can be used to predict points per game in the following season. 
+
+### Player Efficiency Rating {data-height=2000}
+
+The second performance variable we explored was player efficiency rating (PER) which summarizes a players statistical contributions, adjusted for playing time and league pace.
+
+```{r, fig.width=10, fig.height=5, out.width="90%"}
+p2_dashboard <- p2 +
+  labs(title = "Distribution of\nPlayer Efficiency Rating")
+
+p5_dashboard <- p5 +
+  labs(title = "Player Efficiency vs.\nTotal Minutes Played")
+
+(p2_dashboard + p5_dashboard) &
+  theme(
+    plot.title = element_text(size = 12),
+    plot.subtitle = element_text(size = 10)
+  )
+```
+
+The distribution of Player Efficiency Rating is concentrated around the NBA benchmark of 15, but there are several outliers and extreme observations on both ends of the distribution. From the relationship between PER and total minutes played, we can see that players with very little playing time tend to have way more extreme PER values. As total minutes played increases, PER becomes more stable. From these observations, we have motivation to establish a minimum threshold of 250 total minutes played when exploring player efficiency, which reduces the influence of players with limited playing time. 
+
+```{r, fig.width=10, fig.height=5, out.width="90%"}
+p10_dashboard <- p10 +
+  labs(title = "Player Efficiency vs.\nOffensive Win Shares")
+
+(p9 + p10_dashboard) &
+  theme(
+    plot.title = element_text(size = 12),
+    plot.subtitle = element_text(size = 10)
+  )
+```
+
+From looking at the relationship between age and PER, we can see that many of the highest PER values belong to players in their mid to late 20s. Across all age groups, there is considerable variation in player effiency, which suggests that age alone is not enough to explain player performance. Also, there appears to be a strong positive relationship between offensive win shares and PER. Players who contribute more to their team's offensive success tend to have higher efficiency ratings, but these two statistics incorporate some of the same performance measures. 
+
+```{r, fig.width=8, fig.height=5, out.width="70%"}
+p11 +
+  theme(
+    plot.title = element_text(size = 12),
+    plot.subtitle = element_text(size = 10)
+  )
+```
+
+We can see that there is a strong positive relationship between current season PER and next season PER, suggesting that player efficiency tends to carry over season to season. However, there are several points that deviate considerably from the fitted regression line, showing that current season PER alone can't fully explain player efficiency in the future. These observations motivate us to investigate whether a combination of current season player statistics can be used to predict PER in the following season. 
+
+### Breakout and Returning Seasons {data-height=1400}
+
+In addition to predicting numerical measures of player performance, we were also interested in predicting categorical outcomes. We wanted to explore the characteristics of players who experience breakout seasons and those who return to the NBA the following season. These outcomes allow us to investigate how current-season player statistics can be used to predict future career progression.
+
+```{r, fig.width=10, fig.height=5, out.width="90%"}
+p13_dashboard <- p13 +
+  labs(title = "Playing Time by Breakout Status")
+
+(p12 + p13_dashboard) &
+  theme(
+    plot.title = element_text(size = 12),
+    plot.subtitle = element_text(size = 10)
+  )
+```
+
+From the graph of age by breakout status, we can see that players who experience a breakout season the following year tend to be younger, with a median age of around 23 compared to a median age of 26 for players who don't experience a breakout season. Players who experience a breakout season tend to have slightly fewer minutes per game in their current season. There is considerable overlap between the distributions, showing that age and playing time alone may not be enough to accurately predict a breakout season. These observations motivated us to investigate a combination of player statistics using classification trees and random forests. 
+
+```{r, fig.width=10, fig.height=5, out.width="90%"}
+p14_dashboard <- p14 +
+  labs(title = "Playing Time by\nNext-Season Return Status")
+
+p15_dashboard <- p15 +
+  labs(title = "Age by\nNext-Season Return Status")
+
+(p14_dashboard + p15_dashboard) &
+  theme(
+    plot.title = element_text(size = 12),
+    plot.subtitle = element_text(size = 10)
+  )
+```
+
+We can see a difference in playing time between players who return to the NBA the following season and those who don't. Players who return have a median of approximately 22 minutes per game, compared to approximately 11 minutes per game for players who don't return. This shows that players with bigger roles on their teams are more likely to remain in the NBA next season. The returning players also tend to be slightly younger, but there is considerable overlap between the two distributions. These observations motivated us to use age and minutes per game as predictor variables in a logistic regression model to predict whether a player will return to the NBA the following season. 
+
+### Player Positions {data-height=900}
+
+The final aspect of player performance we wanted to explore was how statistical playing profiles differ across the five NBA positions: point guard, shooting guard, small forward, power forward, and center. Specifically, we examined how rebounding and assists vary across these positions.
 
 ```{r}
 trb + ast
 ```
 
+Looking at the distribution of rebounds per game by position, we can see that centers and power forwards tend to average more rebounds per game than players at other positions. This is expected, as these players typically spend more time near the basket. Point guards and shooting guards tend to average fewer rebounds per game. On the other hand, when examining the distribution of assists per game, we can see that point guards have a considerably higher median than all other positions. This is expected, as point guards are typically responsible for facilitating their team's offense and creating scoring opportunities for their teammates.
+
+Although there are noticeable differences in the distributions across positions, there is still considerable overlap, particularly between positions with similar responsibilities, such as centers and power forwards or shooting guards and small forwards. These observations motivated us to investigate whether a combination of player statistics can be used to classify an NBA player's position using K-nearest neighbors, rather than relying on an individual performance statistic.
 
 ### Overview of Research Questions
 
@@ -120,19 +257,64 @@ Can current season player statistics predict next season points per game?
 
 ### Variables
 
-text
+To answer this question, we decided to fit a single regression tree and a random forest. We included the following variables: age, position, minutes per game, effective field goal percentage, free throw percentage, points per game in current season, true shooting percentage, total rebound percentage, assists percentage, steals percentage, blocks percentage, turnover percentage, usage percentage, win shares, and percentage of games started.
 
-### Results
+Our outcome was the points per game made in the next season (`next_pts`).
 
-text
+We split the data such that the training data predictors range from 2016-2022 and `next_pts` ranges from 2017-2023. In the test set, the predictors range from 2023-2024 and `next_pts` ranges from 2024-2025. 
+
+### Results {data-height=2200}
+
+We first fit the tree with `rpart()` on the training data and performed 10-fold cross validation to find the relative error at each tree size.
+
+```{r}
+q1_cv_plot
+```
+
+We determined the complexity parameter for the tuned tree with the one-standard-error rule (see dashed line in the graph). The tree was pruned with this complexity parameter and it is visualized below:
+
+```{r}
+rpart.plot(best_tree, extra = 101, roundint = FALSE)
+```
+
+The points scored per game in the current season (`pts`) determines most of the splits in this tree. 
+
+We then fit a random forest with the `randomForest` library on the same training data. We tuned the number of variables tried at each split (`mtry`) by minimizing the out-of-bag error. The final tree had an out of bag error of 10.04216 and used `mtry = 12`. The variable importance plot for the tree can be seen below:
+
+```{r}
+imp = importance(tuned_tree, type = 1, scale = FALSE) %>% 
+  as.data.frame() |> 
+  rownames_to_column("variable") %>% 
+  rename(IncMSE = `%IncMSE`) %>% 
+  left_join(data_dictionary, by = c("variable" = "Variable"))
+
+ggplot(imp, aes(x = IncMSE, y = fct_reorder(Description, IncMSE))) + 
+  geom_col(fill = "steelblue") + 
+  labs(
+    title = "Variable Importance Plot",
+    x = "Increase in OOB MSE when the variable is shuffled",
+    y = NULL) +
+  theme_minimal()
+```
+
+We can see that the points scored in the current season is by far the most important predictor in determining the points scored in the next season.
+
+Predictions of `next_pts` were generated with the tree and the random forest on the same test set to calculate evaluation metrics. 
 
 ### Baseline Comparison
 
-text
+We used the null model as our baseline comparison, which predicts the training-set mean of the response for every observation.
+
+```{r}
+kbl(q1_comp_table) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"))
+```
 
 ### Answering the Question
 
-text
+From the table, we can see that both the tree and the random forest beat the baseline: they both have a lower RMSE and MAE and higher $R^2$ values. The random forest performs best of the three since it has the lowest errors and the highest $R^2$. The $R^2$ value of 0.82 signifies that around 82% of the variation in the observed next-season points per game in the test set is accounted for by the model's predictions. While the random forest performs better, it is harder to interpret than a single regression tree. The tree can be easily visualized and anyone can see that a prediction is generated by following the tree down to the leaves. A random forest fits multiple trees to a bootstrapped sample of the training set on a random subset of predictors so it is harder to see how each predictor is contributing to the final predicted points per game value. 
+
+To answer our question, yes; current season player statistics can predict next season points per game. 
 
 # Question 2 {data-navmenu="Methods and Results"}
 
@@ -143,7 +325,11 @@ Can current season player statistics predict next season player efficiency ratin
 
 ### Variables
 
-text
+We decided to use a multiple linear regression model to answer this question. We used the following predictors: age, position, minutes per game, effective field goal percentage, free throw percentage, current season PER, true shooting percentage, total rebound percentage, assists percentage, steals percentage, blocks percentage, turnover percentage, usage percentage, win shares, and percentage of games started.
+
+Our outcome was the player efficiency rating (PER) in the next season (`next_per`).
+
+We used the same train-test split as used in Question 1. Training data predictors range from 2016-2022 and `next_per` ranges from 2017-2023. Test set predictors range from 2023-2024 and `next_per` ranges from 2024-2025. 
 
 ### Results
 

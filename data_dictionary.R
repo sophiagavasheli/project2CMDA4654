@@ -131,4 +131,5 @@ data_dictionary$Data_Type <- sapply(
 
 names(data_dictionary)[4] <- "Data Type"
 
-
+data_dictionary <- data_dictionary %>%
+  add_row(Variable = "starter_pct", Description = "Percentage of games started", Category = "Playing Time", `Data Type` = "numeric")

@@ -68,16 +68,17 @@ body {
 
 table {
   background-color: #FFFFFF;
-  color: #202A38;
+  color: #000000;
 }
 
-thead {
-  background-color: #17408B;
-  color: #FFFFFF;
+thead th {
+  background-color: #17408B !important;
+  color: #FFFFFF !important;
+  font-weight: bold;
 }
 
-tbody tr:nth-child(even) {
-  background-color: #F4F6F9;
+tbody td {
+  color: #000000 !important;
 }
 
 a {
