@@ -30,7 +30,7 @@ source("eda.R")
 source("data_dictionary.R")
 source("regression1.R")
 source("regression2.R")
-# source("regression3.R")
+source("regression3.R")
 # source("classification1.R")
 # source("classification2.R")
 # source("classification3.R")
@@ -349,22 +349,40 @@ text
 
 How does player efficiency vary with age, and at what age does predicted efficiency peak? 
 
-
 ### Variables
 
-text
+To answer this question, we fit a natural cubic spline. Our response was Player Efficiency Rating (`per`) and our single predictor was player `age`. We kept only player seasons with at least 250 total minutes so that PER is stable, and split the data by season: the training set was seasons 2016-2022 and the test set was seasons 2023-2025.
 
-### Results
+### Results {data-height=1800}
 
-text
+We chose the spline's degrees of freedom with 10-fold cross validation, which selected `r q3_best_df` degrees of freedom.
+
+```{r}
+q3_cv_plot
+```
+
+We then fit the natural cubic spline on the training data and plotted the fitted curve over the data. Predicted efficiency rises through a player's early and mid 20s and peaks at age `r q3_peak_age`, then declines.
+
+```{r}
+q3_fit_plot
+```
 
 ### Baseline Comparison
 
-text
+We compared the spline against two baselines on the test set: the null model, which predicts the training-set mean PER for every player, and a simple linear model of PER on age.
+
+```{r}
+kbl(q3_comp_table) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"))
+```
 
 ### Answering the Question
 
-text
+From the table, the spline has the lowest test RMSE and MAE and the highest $R^2$, beating both the null baseline and the simple linear model. This means efficiency genuinely varies with age in a way a straight line cannot capture: a line can only move in one direction, while the spline captures PER rising into the mid-to-late 20s and declining afterward. The curve peaks at age `r q3_peak_age`.
+
+That said, the $R^2$ is only about 0.03, so age explains just a small share of the variation in PER, since players of the same age still differ substantially. One caveat is survivorship bias: mostly the better players remain in the league past 35, so the decline at older ages is likely steeper than the curve suggests.
+
+To answer our question: player efficiency rises with age to a peak around 28 and then declines, but age by itself is only a weak predictor of PER.
 
 # Question 4 {data-navmenu="Methods and Results"}
 

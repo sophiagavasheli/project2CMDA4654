@@ -8,10 +8,10 @@ library(splines)
 # and R squared, and we find the age where efficiency peaks. From this script, we
 # are going to keep
 
-# 1. The spline cross validation tuning plot
-# 2. The fitted spline curve over the scatterplot
-# 3. The model comparison table
-# 4. The predicted peak age
+# 1. The spline cross validation tuning plot (q3_cv_plot)
+# 2. The fitted spline curve over the scatterplot (q3_fit_plot)
+# 3. The model comparison table (q3_comp_table)
+# 4. The predicted peak age (q3_peak_age) and chosen df (q3_best_df)
 # 5. Our interpretation and conclusion
 
 
@@ -74,28 +74,26 @@ for (i in seq_along(df_values)) {
   cv_rmse[i] <- mean(fold_rmse)
 }
 
-# Display results
-data.frame(
-  df = df_values,
-  CV_RMSE = cv_rmse
-)
-
-# Plot the tuning results
-plot(
-  df_values,
-  cv_rmse,
-  type = "b",
-  pch = 19,
-  col = "steelblue",
-  xlab = "Degrees of Freedom (Natural Cubic Spline)",
-  ylab = "Cross-Validation RMSE",
-  main = "Natural Cubic Spline Degrees of Freedom Tuning"
-)
-
 # Pick the best df
-best_df <- df_values[which.min(cv_rmse)]
+cv_tbl <- data.frame(df = df_values, cv_rmse = cv_rmse)
+best_df <- cv_tbl$df[which.min(cv_tbl$cv_rmse)]
+q3_best_df <- best_df
 
-best_df
+# Save the tuning plot
+q3_cv_plot <- ggplot(cv_tbl, aes(x = df, y = cv_rmse)) +
+  geom_line(color = "steelblue") +
+  geom_point(color = "steelblue", size = 2) +
+  geom_point(
+    data = subset(cv_tbl, df == best_df),
+    color = "red",
+    size = 3
+  ) +
+  labs(
+    title = "Natural Cubic Spline Degrees of Freedom Tuning",
+    x = "Degrees of Freedom (Natural Cubic Spline)",
+    y = "Cross-Validation RMSE"
+  ) +
+  theme_minimal()
 
 
 # Fit the simple linear model
@@ -104,15 +102,11 @@ lin_fit <- lm(
   data = train
 )
 
-summary(lin_fit)
-
 # Fit the final spline
 spline_fit <- lm(
   per ~ ns(age, df = best_df),
   data = train
 )
-
-summary(spline_fit)
 
 
 # Generate predictions on the test set
@@ -124,7 +118,7 @@ spline_pred <- predict(spline_fit, newdata = test)
 
 
 # Create model comparison table
-regression3_results <- data.frame(
+q3_comp_table <- data.frame(
   Model = c(
     "Null (Mean PER)",
     "Simple Linear",
@@ -147,12 +141,7 @@ regression3_results <- data.frame(
   )
 )
 
-regression3_results[, 2:4] <- round(
-  regression3_results[, 2:4],
-  4
-)
-
-regression3_results
+q3_comp_table[, 2:4] <- round(q3_comp_table[, 2:4], 4)
 
 
 # Find the peak age
@@ -160,18 +149,14 @@ age_grid <- data.frame(
   age = seq(min(train$age), max(train$age), by = 0.1)
 )
 
-age_grid$pred <- predict(
-  spline_fit,
-  newdata = age_grid
-)
+age_grid$pred <- predict(spline_fit, newdata = age_grid)
 
 peak_age <- age_grid$age[which.max(age_grid$pred)]
+q3_peak_age <- round(peak_age, 1)
 
-peak_age
 
-
-# Plot the spline over the data
-ggplot(nba_eff, aes(x = age, y = per)) +
+# Save the fitted spline curve over the data
+q3_fit_plot <- ggplot(nba_eff, aes(x = age, y = per)) +
   geom_point(
     alpha = 0.12,
     color = "gray40"
