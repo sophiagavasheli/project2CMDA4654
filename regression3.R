@@ -85,7 +85,7 @@ q3_cv_plot <- ggplot(cv_tbl, aes(x = df, y = cv_rmse)) +
   geom_point(color = "steelblue", size = 2) +
   geom_point(
     data = subset(cv_tbl, df == best_df),
-    color = "red",
+    color = "red3",
     size = 3
   ) +
   labs(

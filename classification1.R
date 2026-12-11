@@ -119,7 +119,8 @@ baseline_cm
 # Fit the initial classification tree, summarize, and plot it
 breakout_tree <- tree(
   breakout ~ .,
-  data = train
+  data = train,
+  model = TRUE
 )
 
 summary(breakout_tree)
@@ -133,6 +134,7 @@ text(breakout_tree, pretty = 0, cex = 0.8)
 breakout_tree_large <- tree(
   breakout ~ .,
   data = train,
+  model = TRUE,
   control = tree.control(
     nobs = nrow(train),
     mincut = 20,
