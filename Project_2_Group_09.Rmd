@@ -412,9 +412,9 @@ How does player efficiency vary with age, and at what age does predicted efficie
 
 To answer this question, we fit a natural cubic spline. Our response was Player Efficiency Rating (`per`) and our single predictor was player `age`. We kept only player seasons with at least 250 total minutes so that PER is stable, and split the data by season: the training set was seasons 2016-2022 and the test set was seasons 2023-2025.
 
-### Results {data-height=2000}
+### Results
 
-We chose the spline's degrees of freedom with 10-fold cross validation, which selected `r reg3$q3_best_df` degrees of freedom.
+We chose the spline's degrees of freedom with 10-fold cross validation, which selected `r reg3$q3_best_df` degrees of freedom (the red circle on the plot).
 
 ```{r}
 reg3$q3_cv_plot
@@ -477,7 +477,7 @@ Age determines most of the splits in the final tree, showing that it is an impor
 
 Then, we fit a random forest consisting of 500 classification trees. We tuned the number of predictor variables considered at each split (mtry) by minimizing the out of bag classification error. Our final random forest used an mtry value of 2 and achieved an OOB error rate of about 23.67%.
 
-```{r}
+```{r, out.width= "60%"}
 imp = importance(class1$breakout_rf_final, type = 1, scale = FALSE) %>% 
   as.data.frame() %>% 
   rownames_to_column("variable") %>% 
@@ -488,7 +488,8 @@ ggplot(imp, aes(x = MeanDecreaseAccuracy, y = fct_reorder(Description, MeanDecre
   labs(
     title = "Variable Importance Plot",
     x = "Decrease in prediction accuracy when the variable is shuffled",
-    y = NULL)
+    y = NULL) + 
+  theme_minimal()
 ```
 
 We can see that age was the most important predictor in our random forest, which is similar to the findings from our classification tree. Minutes per game was also an important predictor, along with points per game, player efficiency rating, and win shares.
