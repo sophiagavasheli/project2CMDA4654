@@ -62,7 +62,9 @@ include_graphics("nba.png")
 
 ##
 
-This project examines individual performance of NBA players based on data obtained from Basketball-Reference that covers ten seasons, from 2015-2016 to 2024-2025, comprising 5,386 observations for 1,451 players and 53 variables. Combining per-game and advanced statistics, we examine, predict, and classify player performance based on six research questions, namely three regression and three classification problems. To predict points per game next season we employ regression tree and random forest models. To predict player efficiency rating next season, we utilize multiple linear regression. To explore the relationship between efficiency and age, we develop a natural cubic spline model. To predict breakout seasons we apply classification tree and random forest models. To predict whether a player returns next season, we use logistic regression. And finally, to classify a player's position we use the k-nearest neighbors algorithm. All models are tested on held-out data and compared to baseline model performance. Specifically, we discovered that there is a strong relationship between current season stats and next season's scoring and efficiency, that a player's peak efficiency occurs at age 28 before decreasing, that a player's position can be predicted from their statistical profile with about 57% accuracy, and that it is possible to predict whether a player returns to the league the next season. It must be noted that predicting a breakout season was difficult using only box score statistics.
+### Abstract
+
+This project examines individual performance of NBA players based on data obtained from Basketball-Reference that covers ten seasons, from 2015-2016 to 2024-2025, comprising 5,386 observations for 1,451 players and 53 variables. Combining per-game and advanced statistics, we examine, predict, and classify player performance based on six research questions, namely three regression and three classification problems. To predict points per game next season we employ regression tree and random forest models. To predict player efficiency rating next season, we utilize multiple linear regression. To explore the relationship between efficiency and age, we develop a natural cubic spline model. To predict breakout seasons we apply classification tree and random forest models. To predict whether a player returns next season, we use logistic regression. And finally, to classify a player's position we use the k-nearest neighbors algorithm. All models are tested on held-out data and compared to baseline model performance. Specifically, we discovered that there is a strong relationship between current season stats and next season's scoring and efficiency, that a player's peak efficiency occurs at age 28 before decreasing, that a player's position can be predicted from their statistical profile with about 57% accuracy, and that it is possible to predict whether a player returns to the league the next season. Predicting a breakout season was difficult using only box score statistics.
 
 # Data and Dictionary
 
@@ -125,7 +127,7 @@ DT::datatable(
 
 # Exploratory Data Analysis
 
-### Points per Game {data-height=1900}
+### Points per Game 
 
 The first performance variable we became interested in exploring was points per game.
 
@@ -153,11 +155,11 @@ p8_dashboard <- eda$p8 +
   )
 ```
 
-We can see a sort of positive relationship between games started and points per game, as players who start more games tend to average more points. This suggests that a player's role on their team and playing opportunities are important factors when examining scoring performance. On the other hand, there is no clear relationship between defenseive rebound percentage and points per game. These observations motivate us to investigate whether a combination of current season player statistics can be used to predict points per game in the following season. 
+We can see a sort of positive relationship between games started and points per game, as players who start more games tend to average more points. This suggests that a player's role on their team and playing opportunities are important factors when examining scoring performance. On the other hand, there is no clear relationship between defensive rebound percentage and points per game. These observations motivate us to investigate whether a combination of current season player statistics can be used to predict points per game in the following season. 
 
-### Player Efficiency Rating {data-height=2400}
+### Player Efficiency Rating 
 
-The second performance variable we explored was player efficiency rating (PER) which summarizes a players statistical contributions, adjusted for playing time and league pace.
+The second performance variable we explored was player efficiency rating (PER) which summarizes a player's statistical contributions, adjusted for playing time and league pace.
 
 ```{r, fig.width=10, fig.height=5, out.width="90%"}
 p2_dashboard <- eda$p2 +
@@ -186,7 +188,7 @@ p10_dashboard <- eda$p10 +
   )
 ```
 
-From looking at the relationship between age and PER, we can see that many of the highest PER values belong to players in their mid to late 20s. Across all age groups, there is considerable variation in player effiency, which suggests that age alone is not enough to explain player performance. Also, there appears to be a strong positive relationship between offensive win shares and PER. Players who contribute more to their team's offensive success tend to have higher efficiency ratings, but these two statistics incorporate some of the same performance measures. 
+From looking at the relationship between age and PER, we can see that many of the highest PER values belong to players in their mid to late 20s. Across all age groups, there is considerable variation in player efficiency, which suggests that age alone is not enough to explain player performance. Also, there appears to be a strong positive relationship between offensive win shares and PER. Players who contribute more to their team's offensive success tend to have higher efficiency ratings, but these two statistics incorporate some of the same performance measures. 
 
 ```{r, fig.width=8, fig.height=5, out.width="70%"}
 eda$p11 +
@@ -198,7 +200,7 @@ eda$p11 +
 
 We can see that there is a strong positive relationship between current season PER and next season PER, suggesting that player efficiency tends to carry over season to season. However, there are several points that deviate considerably from the fitted regression line, showing that current season PER alone can't fully explain player efficiency in the future. These observations motivate us to investigate whether a combination of current season player statistics can be used to predict PER in the following season. 
 
-### Breakout and Returning Seasons {data-height=1700}
+### Breakout and Returning Seasons 
 
 In addition to predicting numerical measures of player performance, we were also interested in predicting categorical outcomes. We wanted to explore the characteristics of players who experience breakout seasons and those who return to the NBA the following season. These outcomes allow us to investigate how current-season player statistics can be used to predict future career progression.
 
@@ -231,7 +233,7 @@ p15_dashboard <- eda$p15 +
 
 We can see a difference in playing time between players who return to the NBA the following season and those who don't. Players who return have a median of approximately 22 minutes per game, compared to approximately 11 minutes per game for players who don't return. This shows that players with bigger roles on their teams are more likely to remain in the NBA next season. The returning players also tend to be slightly younger, but there is considerable overlap between the two distributions. These observations motivated us to use age and minutes per game as predictor variables in a logistic regression model to predict whether a player will return to the NBA the following season. 
 
-### Player Positions {data-height=1050}
+### Player Positions 
 
 The final aspect of player performance we wanted to explore was how statistical playing profiles differ across the five NBA positions: point guard, shooting guard, small forward, power forward, and center. Specifically, we examined how rebounding and assists vary across these positions.
 
@@ -299,9 +301,9 @@ The points scored per game in the current season (`pts`) determines most of the 
 
 **Random Forest**
 
-We then fit a random forest with the `randomForest` library on the same training data. We tuned the number of variables tried at each split (`mtry`) by minimizing the out-of-bag error. The final tree had an out of bag error of 10.04216 and used `mtry = 12`. The variable importance plot for the tree can be seen below:
+We then fit a random forest with the `randomForest` library on the same training data. We tuned the number of variables tried at each split (`mtry`) by minimizing the out-of-bag error. The final forest had an out of bag error of 10.04216 and used `mtry = 12`. The variable importance plot for the tree can be seen below:
 
-```{r}
+```{r, fig.width=10, fig.height=5, out.width="85%"}
 imp = importance(reg1$tuned_tree, type = 1, scale = FALSE) %>% 
   as.data.frame() |> 
   rownames_to_column("variable") %>% 
@@ -345,7 +347,7 @@ Can current season player statistics predict next season player efficiency ratin
 
 ### Variables
 
-We decided to use a multiple linear regression model to answer this question. We used the following predictors: age, position, current season PER, true shooting percentage, total rebound percentage, assists percentage, steals percentage, blocks percentage, turnover percentage, usage percentage, and starter percentage. These variables are a subset of those used for Question 1; we had to remove some from the analysis because they were highly correlated with other variables.
+We decided to use a multiple linear regression model to answer this question. We used the following predictors: age, position, current season PER, true shooting percentage, total rebound percentage, assists percentage, steals percentage, blocks percentage, turnover percentage, usage percentage, and starter percentage. These variables are a mostly a subset of those used for Question 1; we had to remove some from the analysis because they were highly correlated with other variables.
 
 Our outcome was the player efficiency rating (PER) in the next season (`next_per`). We kept only player seasons with at least 250 total minutes to keep PER stable.
 
@@ -365,12 +367,16 @@ kbl(reg2$viftab) %>%
   kable_styling(bootstrap_options = c("striped", "hover"))
 ```
 
-The VIF values are below the standard threshold of 10, indication no issues with multicollinearity.
+The VIF values are below the standard threshold of 10, indicating no issues with multicollinearity.
 
 **Residuals**
 
 ```{r}
-reg2$qqplot + reg3$resplot
+reg2$qqplot 
+```
+
+```{r}
+reg2$resplot
 ```
 
 The studentized residuals deviate at the tails from the theoretical quantiles, which suggests they do not follow the assumed normal distribution. The residuals vs fitted values plot also shows that we have many outliers in the response (residuals greater than $|2|$. The constant variance assumption is not violated, since the residuals are randomly distributed around zero. 
@@ -397,7 +403,7 @@ kbl(reg2$results, digits = 4) %>%
 
 ### Answering the Question
 
-From the table we can see that all three models outperform the null model. They have lower RMSE and MAE values and higher $R^2$ values. While the robust regression model has the lowest MAE, its RMSE value is higher than the other models and $R^2$ is lower than that of the full and selected models. The full model had the highest $R^2$ of 0.587. This means that this model explains about 59% of the variation in next season's PER. The model explains a reasonable amount of variation in next season's PER, but there is still a significant portion of variance that is unexplained. There could be other variables not capture in the model, like player injuries, coaching, and random variation in performance. Further analysis could involve using non-linear methods to better capture the interactions between the existing predictors.
+From the table we can see that all three models outperform the null model. They have lower RMSE and MAE values and higher $R^2$ values. While the robust regression model has the lowest MAE, its RMSE value is higher than the other models and $R^2$ is lower than that of the full and selected models. The full model had the highest $R^2$ of 0.587. This means that this model explains about 59% of the variation in next season's PER. The model explains a reasonable amount of variation in next season's PER, but there is still a significant portion of variance that is unexplained. There could be other variables not captured in the model, like player injuries, coaching, and random variation in performance. Further analysis could involve using non-linear methods to better capture the interactions between the existing predictors.
 
 To answer the question, current season statistics can reasonably predict next season's PER. 
 
@@ -475,9 +481,9 @@ Age determines most of the splits in the final tree, showing that it is an impor
 
 **Random Forest**
 
-Then, we fit a random forest consisting of 500 classification trees. We tuned the number of predictor variables considered at each split (mtry) by minimizing the out of bag classification error. Our final random forest used an mtry value of 2 and achieved an OOB error rate of about 23.67%.
+Then, we fit a random forest consisting of 500 classification trees. We tuned the number of predictor variables considered at each split (`mtry`) by minimizing the out of bag classification error. Our final random forest used an `mtry` value of 2 and achieved an OOB error rate of about 23.67%.
 
-```{r, out.width= "60%"}
+```{r, fig.width=10, fig.height=5, out.width="85%"}
 imp = importance(class1$breakout_rf_final, type = 1, scale = FALSE) %>% 
   as.data.frame() %>% 
   rownames_to_column("variable") %>% 
@@ -497,7 +503,7 @@ We can see that age was the most important predictor in our random forest, which
 
 ### Baseline Comparison {data-height=1000}
 
-The baseline that we used was the no information baseline, which predicts taht every player will not experience a breakout season, since this is the majority class. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since the majority of players don't experience breakout seasons, it is important to consider other metrics other than accuracy. 
+The baseline that we used was the no information baseline, which predicts that every player will not experience a breakout season, since this is the majority class. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since the majority of players don't experience breakout seasons, it is important to consider other metrics other than accuracy. 
 
 ```{r}
 breakout_dashboard_results <- class1$breakout_results
@@ -532,8 +538,8 @@ ggplot(breakout_confusion,
   geom_tile(color = "white") +
   geom_text(aes(label = Freq), size = 6) +
   scale_fill_gradient(
-    low = "red3",
-    high = "#4477AA"
+    low = "red2",
+    high = "steelblue"
   ) +
   scale_x_discrete(labels = c("No Breakout", "Breakout")) +
   scale_y_discrete(labels = c("No Breakout", "Breakout")) +
@@ -571,7 +577,7 @@ Following our EDA, we chose age and minutes per game as our predictor variables.
 
 **Logistic Regression Model Selection**
 
-First, we fit a logistic regression model using age and minutes per game as our predictor variables. Then, we fit a more complex logistic regression model taht included the quadratic terms for both variables and interaction term between the two variables. The additional terms allow us to capture nonlinear relationships between our predictor variables and the log odds of returning to the NBA, as well as account for the possibility that the effect of minutes per game depends on a player's age.
+First, we fit a logistic regression model using age and minutes per game as our predictor variables. Then, we fit a more complex logistic regression model that included the quadratic terms for both variables and interaction term between the two variables. The additional terms allow us to capture nonlinear relationships between our predictor variables and the log odds of returning to the NBA, as well as account for the possibility that the effect of minutes per game depends on a player's age.
 
 ```{r}
 return_model_comparison <- data.frame(
@@ -597,7 +603,7 @@ knitr::kable(
 )
 ```
 
-The full logistic regression model achieved a lowe AIC and BIC than the initial model. Our likelihood ratio test indicated that the additional terms significantly improved the fit of our model. Therefore, we selected the full logistic regression model as our final model.
+The full logistic regression model achieved a lower AIC and BIC than the initial model. Our likelihood ratio test indicated that the additional terms significantly improved the fit of our model. Therefore, we selected the full logistic regression model as our final model.
 
 **Predicted Probability of Returning to the NBA**
 
@@ -658,7 +664,7 @@ axis(
 
 Our final model achieved an AUC of 0.837. This indicates that our model has a good ability to distinguish between players who return to the NBA and players who don't. This is a great improvement over the no skill baseline, which has an AUC of 0.5
 
-### Baseline Comparison {data-height = 1000}
+### Baseline Comparison {data-height=1000}
 
 We used the no information baseline as our baseline model, which predicts that every player will return to the NBA the following season, since this is the majority class. We evaluated our models using accuracy, sensitivity, specificity, balanced accuracy, and AUC.
 
@@ -691,7 +697,6 @@ knitr::kable(
 )
 ```
 
-Although our model only slightly improved upon the accuracy of the baseline, it achieved a higher balanced accuracy and AUC. Our logistic regression model was able to correctly identify 40.19% of players who didn't return to the NBA.
 
 Although our logistic regression model only slightly improved
 upon the accuracy of the baseline, it achieved a considerably
@@ -710,7 +715,7 @@ ggplot(
   geom_tile(color = "white") +
   geom_text(aes(label = Freq), size = 6) +
   scale_fill_gradient(
-    low = "red3",
+    low = "red2",
     high = "steelblue"
   ) +
   scale_x_discrete(
@@ -736,7 +741,7 @@ From the confusion matrix, we can see that our logistic regression model correct
 
 ### Answering the Question {data-height=350}
 
-Our logistic regression model achieved an accuracy of 82.45%, a balanced accuracy of 66.36%, and an AUC of 0.837. Although the improvement in accuracy over the baseline was pretty small, our model was way more effective at identifying players who didn't return to the NBA the following season. To answer our research question, age and minutes per game can be used to predict whether a player will return to the NBA the following season, with a reasonable degree of success. Younger players and players who receive more playing time generally have a higher predicted probability of returning to the NBA. However, our model still struggles to identify a large portion of players who don't return. Other facts that aren't included in our dataset, such as injuries, contract status, retirement decisions, and team roster changes, may help improve our model's predictive performance. 
+Our logistic regression model achieved an accuracy of 82.45%, a balanced accuracy of 66.36%, and an AUC of 0.837. Although the improvement in accuracy over the baseline was pretty small, our model was way more effective at identifying players who didn't return to the NBA the following season. To answer our research question, age and minutes per game can be used to predict whether a player will return to the NBA the following season, with a reasonable degree of success. Younger players and players who receive more playing time generally have a higher predicted probability of returning to the NBA. However, our model still struggles to identify a large portion of players who don't return. Other factors that aren't included in our dataset, such as injuries, contract status, retirement decisions, and team roster changes, may help improve our model's predictive performance. 
 
 
 
@@ -794,7 +799,7 @@ The cross validation error was minimized when k = 18, resulting in a cross valid
 
 ### Baseline Comparison {data-height=1800}
 
-We used the no information baseline s our baseline model, which predicts that every player is a shooting guard, since that is the most frequently observed position in our training dataset. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since we are doing multiclass classification, sensitivity, specificity, and balanced accuracy were calculated separately for each position and then averaged across the five different positions.
+We used the no information baseline as our baseline model, which predicts that every player is a shooting guard, since that is the most frequently observed position in our training dataset. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since we are doing multiclass classification, sensitivity, specificity, and balanced accuracy were calculated separately for each position and then averaged across the five different positions.
 
 ```{r}
 position_dashboard_results <- class3$position_results
@@ -859,7 +864,7 @@ ggplot(
   coord_equal()
 ```
 
-We normalized our confusion matrix by actual player position, so that each column sums to 100%. The diagional of the matrix represents the proportion of players at each position who were correctly classified. We can see that our model was generally more likely to misclassify players into neighboring positions. For example, point guards were frequently misclassified as shooting guards, while small forwards were frequently misclassified as shooting guards or power forwards. This shows that players at neighboring positions often have similar statistical profiles, making it difficult for our model to distinguish between them. 
+We normalized our confusion matrix by actual player position, so that each column sums to 100%. The diagonal of the matrix represents the proportion of players at each position who were correctly classified. We can see that our model was generally more likely to misclassify players into neighboring positions. For example, point guards were frequently misclassified as shooting guards, while small forwards were frequently misclassified as shooting guards or power forwards. This shows that players at neighboring positions often have similar statistical profiles, making it difficult for our model to distinguish between them. 
 
 **Classification Performance by Position**
 
@@ -899,25 +904,27 @@ ggplot(
   )
 ```
 
-Our model was the best at classifying centers and point guards, achieving sensitivities of 81.2% and 74.0%, respectively. This is consistent with our EDA, where we saw notable differences in rebounding and assisting statistics across these two positions. On the other hand, our model struggled the most with classifying small forwards, with a sensitivity of only 35.1%. This is due to small forwards having a combination of offensive and defense responsibilities that mimic profiles of shooting guards or power forwards. 
+Our model was the best at classifying centers and point guards, achieving sensitivities of 81.2% and 74.0%, respectively. This is consistent with our EDA, where we saw notable differences in rebounding and assisting statistics across these two positions. On the other hand, our model struggled the most with classifying small forwards, with a sensitivity of only 35.1%. This is due to small forwards having a combination of offensive and defensive responsibilities that mimic profiles of shooting guards or power forwards. 
 
 ### Answering the Question {data-height=400}
 
-Our final k nearest neighbors classification model achieved an accuracy of 57.23% and an average balanced accuracy of 73.86%. This is a considerable improvement over the baseline, which had an accuracy of only 25.40%. To answer our question, an NBA player's statistical profile can be used to classify their position with a solid success rate. Our model was particularly effective at identifying the ends of the spectrum, particularly point guards and centers, suggesting that these positions have more distinct statistical profiles. However, our model struggled to distinguish between shooting guards, small forwards, and power forwards. This suggests that there is considerable overlap in the statistical playing profiles of players at neighboring positions. Additional variables, such as player height, weight, and shot location, may help improve our ability to distinguish between positions. Since players can fulfull multiple roles on the court at the coach's discretion, their listed position may not always fully represent their playing style. 
+Our final k nearest neighbors classification model achieved an accuracy of 57.23% and an average balanced accuracy of 73.86%. This is a considerable improvement over the baseline, which had an accuracy of only 25.40%. To answer our question, an NBA player's statistical profile can be used to classify their position with a solid success rate. Our model was particularly effective at identifying the ends of the spectrum, particularly point guards and centers, suggesting that these positions have more distinct statistical profiles. However, our model struggled to distinguish between shooting guards, small forwards, and power forwards. This suggests that there is considerable overlap in the statistical playing profiles of players at neighboring positions. Additional variables, such as player height, weight, and shot location, may help improve our ability to distinguish between positions. Since players can fulfill multiple roles on the court at the coach's discretion, their listed position may not always fully represent their playing style. 
 
 # Conclusions
 
 ### Regression Findings
 
-In all three of our regression questions, we have established that current season statistics help to predict the future performance of a player. Using the random forest, we were able to predict the points per game for the next season, where the current season scoring statistic proved to be the most powerful predictor. In the multiple linear regression, we established that the current season statistics can be used to predict the player efficiency rating for the next season. Modeling the efficiency of players using the natural cubic spline, we established that PER increases through a player's early to mid 20s, peaks at 28, and decreases thereafter.
+In all three of our regression questions, we have found that current season statistics help predict the future performance of an NBA player. Using the random forest, we were able to predict the points per game for the next season, where the current season scoring statistic proved to be the most powerful predictor. In the multiple linear regression, we established that the current season statistics can be used to predict the player efficiency rating for the next season. Modeling the efficiency of players using the natural cubic spline, we established that PER increases through a player's early to mid 20s, peaks at 28, and decreases thereafter. However, the model metrics show that age is a very weak predictor of PER; more predictors are necessary to more accurately capture PER trends. 
 
 ### Classification Findings
 
 For classification, however, our results were less clear-cut. Logistic regression can predict whether a player returns to the league the next year, achieving an accuracy rate of around 82%, with an AUC of 0.837 and using age and minutes played per game as the major predictors. The k-nearest neighbors classifier could classify the player's position at around 57% accuracy, which is more than double the 25% baseline, and was most accurate in predicting point guards and centers, whose box score statistics have the clearest patterns. The prediction of breakout years was our toughest problem, since the models barely did better than the baseline and often failed to find the players who had breakout years.
 
-### Why It Matters
+### Why It Matters and Limitations
 
-In summary, the statistics of a player do contain valuable information regarding not only his role but also his potential future success. This type of analysis is used by teams in player scouting and development. However, it has been shown that the use of box score statistics does have its limits; for instance, the occurrence of breakout seasons cannot be predicted without additional information.
+In summary, the statistics of a player do contain valuable information regarding not only their role but and potential future success. Analyzing NBA performance matters because teams make expensive, long-term decisions about players based on incomplete information. A single multi-year contract can commit tens of millions of dollars, and a misjudged draft pick can set a team back for years. Statistical analysis gives decision-makers an objective way to check their instincts, spot undervalued players, and avoid overpaying for production that is unlikely to last. It can also help coaches decide how to allocate minutes and positions to players.
+
+Our analysis is observational and uses box score and advanced statistics from a single source over ten seasons. The models find patterns but cannot explain why a player's performance changes. Adding information on injuries, contracts, team context, and player physical measurements would likely improve prediction, especially for breakouts and for players who leave the league.
 
 
 # Team Contributions and References

@@ -169,14 +169,13 @@ q3_fit_plot <- ggplot(nba_eff, aes(x = age, y = per)) +
   ) +
   geom_vline(
     xintercept = peak_age,
-    linetype = "dashed",
-    color = "gray"
+    color = "red3"
   ) +
   labs(
     title = "Player Efficiency (PER) vs Age",
     subtitle = paste0(
       "Natural cubic spline with df ", best_df,
-      ", peak at age ", round(peak_age, 1)
+      ", peak at age ", round(peak_age, 1), " (red line)"
     ),
     x = "Age",
     y = "Player Efficiency Rating (PER)"
