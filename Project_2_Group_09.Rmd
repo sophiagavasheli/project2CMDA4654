@@ -31,9 +31,9 @@ source("data_dictionary.R")
 source("regression1.R")
 source("regression2.R")
 source("regression3.R")
-# source("classification1.R")
-# source("classification2.R")
-# source("classification3.R")
+source("classification1.R")
+source("classification2.R")
+source("classification3.R")
 nba_data <- read.csv("data/nba_final.csv")
 ```
 
@@ -109,7 +109,7 @@ DT::datatable(
 
 # Exploratory Data Analysis
 
-### Points per Game {data-height=1600}
+### Points per Game {data-height=1900}
 
 The first performance variable we became interested in exploring was points per game.
 
@@ -139,7 +139,7 @@ p8_dashboard <- p8 +
 
 We can see a sort of positive relationship between games started and points per game, as players who start more games tend to average more points. This suggests that a player's role on their team and playing opportunities are important factors when examining scoring performance. On the other hand, there is no clear relationship between defenseive rebound percentage and points per game. These observations motivate us to investigate whether a combination of current season player statistics can be used to predict points per game in the following season. 
 
-### Player Efficiency Rating {data-height=2000}
+### Player Efficiency Rating {data-height=2400}
 
 The second performance variable we explored was player efficiency rating (PER) which summarizes a players statistical contributions, adjusted for playing time and league pace.
 
@@ -182,7 +182,7 @@ p11 +
 
 We can see that there is a strong positive relationship between current season PER and next season PER, suggesting that player efficiency tends to carry over season to season. However, there are several points that deviate considerably from the fitted regression line, showing that current season PER alone can't fully explain player efficiency in the future. These observations motivate us to investigate whether a combination of current season player statistics can be used to predict PER in the following season. 
 
-### Breakout and Returning Seasons {data-height=1400}
+### Breakout and Returning Seasons {data-height=1700}
 
 In addition to predicting numerical measures of player performance, we were also interested in predicting categorical outcomes. We wanted to explore the characteristics of players who experience breakout seasons and those who return to the NBA the following season. These outcomes allow us to investigate how current-season player statistics can be used to predict future career progression.
 
@@ -215,7 +215,7 @@ p15_dashboard <- p15 +
 
 We can see a difference in playing time between players who return to the NBA the following season and those who don't. Players who return have a median of approximately 22 minutes per game, compared to approximately 11 minutes per game for players who don't return. This shows that players with bigger roles on their teams are more likely to remain in the NBA next season. The returning players also tend to be slightly younger, but there is considerable overlap between the two distributions. These observations motivated us to use age and minutes per game as predictor variables in a logistic regression model to predict whether a player will return to the NBA the following season. 
 
-### Player Positions {data-height=900}
+### Player Positions {data-height=1050}
 
 The final aspect of player performance we wanted to explore was how statistical playing profiles differ across the five NBA positions: point guard, shooting guard, small forward, power forward, and center. Specifically, we examined how rebounding and assists vary across these positions.
 
@@ -349,11 +349,12 @@ text
 
 How does player efficiency vary with age, and at what age does predicted efficiency peak? 
 
+
 ### Variables
 
 To answer this question, we fit a natural cubic spline. Our response was Player Efficiency Rating (`per`) and our single predictor was player `age`. We kept only player seasons with at least 250 total minutes so that PER is stable, and split the data by season: the training set was seasons 2016-2022 and the test set was seasons 2023-2025.
 
-### Results {data-height=1800}
+### Results {data-height=2000}
 
 We chose the spline's degrees of freedom with 10-fold cross validation, which selected `r q3_best_df` degrees of freedom.
 
@@ -391,21 +392,103 @@ To answer our question: player efficiency rises with age to a peak around 28 and
 Can we predict whether a player will experience a breakout season the following year?
 
 
-### Variables
+### Variables {data-height=350}
 
-text
+To answer this question, we decided to fit a classification tree and a random forest. We included the following predictor variables: age, position, games played, minutes per game, percentage of games started, points per game, rebounds per game, assists per game, player efficiency rating, true shooting percentage, usage percentage, and win shares.
 
-### Results
+We defined a breakout season as a season in which a player's points per game increased by at least 2 compared to the previous season, and we kept our minimum playing time requirement of 250 minutes.
 
-text
+The response variable was breakout, where a 1 shows that the player experienced a breakout year the following year, and a 0 means they didn't.
 
-### Baseline Comparison
+We split the data chronologically so that the training set contained current season observations from 2016–2022 and the test set contained current season observations from 2023–2024.
 
-text
+### Results {data-height=1500}
 
-### Answering the Question
+**Classification Tree**
 
-text
+First, we fit a classification tree using all the predictor variables that we identified. Then, we grew a larger tree and performed 10 fold cross validation to see the relationship between tree complexity and CV deviance. Cross validation preferred a very small tree based just on age, but we selected a classification tree with six terminal nodes so that we could explore additional relationships while maintaining interpretability. 
+
+```{r, fig.width=10, fig.height=5, out.width="85%"}
+plot(breakout_tree_final, lwd = 2)
+text(breakout_tree_final, pretty = 0, cex = 0.8)
+```
+
+Age determines most of the splits in the final tree, showing that it is an important predictor of breakout seasons. This is consistent with our EDA, where we saw that players who had breakout seasons tended to be younger. Only one of the six terminal nodes predicts a breakout season, indicating that the classification tree struggles to identify players who will experience a breakout. 
+
+**Random Forest**
+
+Then, we fit a random forest consisting of 500 classification trees. We tuned the number of predictor variables considered at each split (mtry) by minimizing the out of bag classification error. Our final random forest used an mtry value of 2 and achieved an OOB error rate of about 23.67%.
+
+```{r, fig.width=10, fig.height=5, out.width="85%"}
+varImpPlot(
+  breakout_rf_final,
+  main = "Random Forest Variable Importance"
+)
+```
+
+We can see that age was the most important predictor in our random forest, which is similar to the findings from our classification tree. Minutes per game was also an important predictor, along with points per game, player efficiency rating, and win shares.
+
+
+### Baseline Comparison {data-height=1000}
+
+The baseline that we used was the no information baseline, which predicts taht every player will not experience a breakout season, since this is the majority class. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since the majority of players don't experience breakout seasons, it is important to consider other metrics other than accuracy. 
+
+```{r}
+breakout_dashboard_results <- breakout_results
+
+breakout_dashboard_results[, 2:5] <- lapply(
+  breakout_dashboard_results[, 2:5],
+  function(x) sprintf("%.2f%%", x * 100)
+)
+
+colnames(breakout_dashboard_results) <- c(
+  "Model",
+  "Accuracy",
+  "Sensitivity",
+  "Specificity",
+  "Balanced Accuracy"
+)
+
+knitr::kable(
+  breakout_dashboard_results,
+  align = c("l", "c", "c", "c", "c"),
+  caption = "Classification Model Performance"
+)
+```
+
+The random forest achieved the highest accuracy, sensitivity, and balanced accuracy.
+
+```{r, fig.width=7, fig.height=4.5, out.width="65%"}
+breakout_confusion <- as.data.frame(rf_cm$table)
+
+ggplot(breakout_confusion,
+       aes(x = Reference, y = Prediction, fill = Freq)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = Freq), size = 6) +
+  scale_fill_gradient(
+    low = "red",
+    high = "#4477AA"
+  ) +
+  scale_x_discrete(labels = c("No Breakout", "Breakout")) +
+  scale_y_discrete(labels = c("No Breakout", "Breakout")) +
+  labs(
+    title = "Random Forest Confusion Matrix",
+    x = "Actual Class",
+    y = "Predicted Class",
+    fill = "Count"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.grid = element_blank()
+  )
+```
+
+We can see that the random forest correctly identified 17 of the 159 players who had a breakout season. Although the model correctly classified the majority of players who didn't experience a breakout season, it struggled to identify players who did. 
+
+### Answering the Question {data-height=350}
+
+The random forest performed slightly better than the classification tree and the baseline, but neither model was effective at predicting breakout seasons. The random forest has an accuracy of 79.15%, compared to 78.88% for the baseline. But, it has a 10.69% sensitivity, showing that it failed to correctly identify the majority of players who experienced breakout seasons. To answer our question, current season player statistics provide some information about whether a player will experience a breakout season the following year, but they are not sufficient to reliably predict breakout seasons using our models. Age seems to be an important predictor, as shown by both the tree and random forest. Other factors that are not included in our dataset, such as injuries, trades, changes in team roles, and coaching decisions, may help improve our ability to predict breakout seasons. 
 
 # Question 5 {data-navmenu="Methods and Results"}
 
@@ -414,21 +497,182 @@ text
 Can we predict whether a player will return to the NBA the following season?
 
 
-### Variables
+### Variables {data-height=350}
 
-text
+Following our EDA, we chose age and minutes per game as our predictor variables. These two variables represent a player's stage in their career and their level of playing involvement with their team. We created a response variable indicating whether a player appeared in the NBA in the following season, and we excluded observations from the 2025 season since this is the last season in our dataset. We split our data chronologically, using observations from 2016-2022 as our training set and observations from 2023-2024 as our test set. 
 
-### Results
+### Results {data-height=1600}
 
-text
+**Logistic Regression Model Selection**
 
-### Baseline Comparison
+First, we fit a logistic regression model using age and minutes per game as our predictor variables. Then, we fit a more complex logistic regression model taht included the quadratic terms for both variables and interaction term between the two variables. The additional terms allow us to capture nonlinear relationships between our predictor variables and the log odds of returning to the NBA, as well as account for the possibility that the effect of minutes per game depends on a player's age.
 
-text
+```{r}
+return_model_comparison <- data.frame(
+  Model = c(
+    "Initial Logistic Regression",
+    "Full Logistic Regression"
+  ),
+  AIC = c(
+    AIC(return_logit),
+    AIC(return_logit_final)
+  ),
+  BIC = c(
+    BIC(return_logit),
+    BIC(return_logit_final)
+  )
+)
 
-### Answering the Question
+knitr::kable(
+  return_model_comparison,
+  digits = 2,
+  align = c("l", "c", "c"),
+  caption = "Logistic Regression Model Selection"
+)
+```
 
-text
+The full logistic regression model achieved a lowe AIC and BIC than the initial model. Our likelihood ratio test indicated that the additional terms significantly improved the fit of our model. Therefore, we selected the full logistic regression model as our final model.
+
+**Predicted Probability of Returning to the NBA**
+
+```{r, fig.width=9, fig.height=5, out.width="80%"}
+ggplot(
+  return_grid,
+  aes(
+    x = minutes_per_game,
+    y = probability,
+    color = factor(age)
+  )
+) +
+  geom_line(linewidth = 1.2) +
+  geom_hline(
+    yintercept = 0.5,
+    linetype = "dashed",
+    color = "gray"
+  ) +
+  scale_y_continuous(
+    labels = scales::percent,
+    limits = c(0, 1)
+  ) +
+  labs(
+    title = "Predicted Probability of Returning to the NBA",
+    x = "Minutes per Game",
+    y = "Predicted Probability of Returning",
+    color = "Age"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 13)
+  )
+```
+
+We can clearly see that the predicted probability of returning to the NBA generally increases as minutes per game increases. Among players who receive limited playing time, the younger age groups tend to have a higher predicted probability of returning than the older age groups. However, as minutes per game increases, these differences between the age groups become smaller. This shows us that both age and playing time are important when predicting whether a player will return to the NBA.
+
+**ROC Curve**
+
+```{r, fig.width=7, fig.height=5, out.width="65%"}
+plot(
+  return_roc,
+  col = "steelblue",
+  lwd = 2,
+  legacy.axes = TRUE,
+  print.auc = TRUE,
+  xlim = c(1, 0),
+  ylim = c(0, 1),
+  xaxt = "n",
+  main = "Logistic Regression ROC Curve"
+)
+
+axis(
+  1,
+  at = seq(1, 0, by = -0.2),
+  labels = round(seq(0, 1, by = 0.2), 1)
+)
+```
+
+Our final model achieved an AUC of 0.837. This indicates that our model has a good ability to distinguish between players who return to the NBA and players who don't. This is a great improvement over the no skill baseline, which has an AUC of 0.5
+
+### Baseline Comparison {data-height = 1000}
+
+We used the no information baseline as our baseline model, which predicts that every player will return to the NBA the following season, since this is the majority class. We evaluated our models using accuracy, sensitivity, specificity, balanced accuracy, and AUC.
+
+```{r}
+return_dashboard_results <- return_results
+
+return_dashboard_results[, 2:5] <- lapply(
+  return_dashboard_results[, 2:5],
+  function(x) sprintf("%.2f%%", x * 100)
+)
+
+return_dashboard_results$AUC <- sprintf(
+  "%.3f",
+  return_dashboard_results$AUC
+)
+
+colnames(return_dashboard_results) <- c(
+  "Model",
+  "Accuracy",
+  "Sensitivity",
+  "Specificity",
+  "Balanced Accuracy",
+  "AUC"
+)
+
+knitr::kable(
+  return_dashboard_results,
+  align = c("l", "c", "c", "c", "c", "c"),
+  caption = "Classification Model Performance"
+)
+```
+
+Although our model only slightly improved upon the accuracy of the baseline, it achieved a higher balanced accuracy and AUC. Our logistic regression model was able to correctly identify 40.19% of players who didn't return to the NBA.
+
+Although our logistic regression model only slightly improved
+upon the accuracy of the baseline, it achieved a considerably
+higher balanced accuracy and AUC. Our logistic regression model
+was able to correctly identify approximately 40.19% of players
+who did not return to the NBA, while the baseline model was
+unable to correctly identify any of these players.
+
+```{r, fig.width=7, fig.height=4.5, out.width="65%"}
+return_confusion <- as.data.frame(logit_cm_return$table)
+
+ggplot(
+  return_confusion,
+  aes(x = Reference, y = Prediction, fill = Freq)
+) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = Freq), size = 6) +
+  scale_fill_gradient(
+    low = "red",
+    high = "#4477AA"
+  ) +
+  scale_x_discrete(
+    labels = c("Did Not Return", "Returned")
+  ) +
+  scale_y_discrete(
+    labels = c("Did Not Return", "Returned")
+  ) +
+  labs(
+    title = "Logistic Regression Confusion Matrix",
+    x = "Actual Class",
+    y = "Predicted Class",
+    fill = "Count"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.grid = element_blank()
+  )
+```
+
+From the confusion matrix, we can see that our logistic regression model correctly identified 830 of the 897 players who returned to the NBA and 86 of the 214 players who didn't return. The model is more effective at identifying players who return, and it provides a substantial improvement over the baseline in identifying players who don't return.
+
+### Answering the Question {data-height=350}
+
+Our logistic regression model achieved an accuracy of 82.45%, a balanced accuracy of 66.36%, and an AUC of 0.837. Although the improvement in accuracy over the baseline was pretty small, our model was way more effective at identifying players who didn't return to the NBA the following season. To answer our research question, age and minutes per game can be used to predict whether a player will return to the NBA the following season, with a reasonable degree of success. Younger players and players who receive more playing time generally have a higher predicted probability of returning to the NBA. However, our model still struggles to identify a large portion of players who don't return. Other facts that aren't included in our dataset, such as injuries, contract status, retirement decisions, and team roster changes, may help improve our model's predictive performance. 
+
+
 
 # Question 6 {data-navmenu="Methods and Results"}
 
@@ -437,28 +681,168 @@ text
 Can we classify an NBA player's position based on their statistical playing profile? 
 
 
-### Variables
+### Variables {data-height=400}
 
-text
+**Response Variable:** Player position (Point Guard, Shooting Guard,
+Small Forward, Power Forward, Center)
 
-### Results
+**Predictor Variables:** Assist percentage, offensive rebound percentage, defensive rebound percentage, block percentage, steal percentage, three-point attempt rate, free throw rate, usage percentage
 
-text
+We chose these predictor variables because they show different aspects of a player's playing style and responsibilities on the court. We used percentage and rate based statistics instead of per game statistics to reduce the influence of playing time. We split our data chronologically, using observations from 2016-2023 as our training set and observations from 2024-2025 as our test set. Since K-nearest neighbors is a distance based classification method, we standardized our predictor variables using the means and standard deviations of the training data. This prevents variables with larger scales from disproportionately influencing our predictions.  
 
-### Baseline Comparison
+### Results {data-height=950}
 
-text
+**Initial K-Nearest Neighbors Model**
 
-### Answering the Question
+First, we fit a k nearest neighbors model classification model using 5 neighbors (we chose this value as a starting point). This model classifies a player's position based on the positions of the five players with the most similar standardized statistical profiles in our training data. Our initial kNN model achieved a test accuracy of 52.91%. Although this was a considerable improvement over our baseline, we wanted to determine whether selecting a different number of neighbors could improve our classification performance. 
 
-text
+**Cross-Validation and Model Selection**
+
+We performed 10 fold cross validation on our training data, evaluating values of k ranging from 1-100. Within each fold, we standardized the predictor variables using the means and standard deviations of the corresponding training fold. 
+
+```{r, fig.width=9, fig.height=5, out.width="80%"}
+ggplot(cv_results_position, aes(x = k, y = Error)) +
+  geom_line(color = "#17408B", linewidth = 0.8) +
+  geom_point(color = "#17408B", size = 1.5) +
+  geom_vline(
+    xintercept = best_k_position,
+    color = "#C8102E",
+    linetype = "dashed",
+    linewidth = 1
+  ) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "KNN Cross-Validation Error",
+    subtitle = paste("Optimal number of neighbors:", best_k_position),
+    x = "Number of Neighbors (k)",
+    y = "Cross-Validation Error Rate"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 14),
+    plot.subtitle = element_text(size = 11)
+  )
+```
+
+The cross validation error was minimized when k = 18, resulting in a cross validation error rate of approximately 38.28% and a corresponding cross validation accuracy of 61.72%. Therefore, we selected 18 neighbors for our final kNN model. Then, we generated predictions on our test set, achieving a test accuracy of 57.23%, compared to 52.91% on our initial kNN model.
+
+### Baseline Comparison {data-height=1800}
+
+We used the no information baseline s our baseline model, which predicts that every player is a shooting guard, since that is the most frequently observed position in our training dataset. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since we are doing multiclass classification, sensitivity, specificity, and balanced accuracy were calculated separately for each position and then averaged across the five different positions.
+
+```{r}
+position_dashboard_results <- position_results
+
+position_dashboard_results[, 2:5] <- lapply(
+  position_dashboard_results[, 2:5],
+  function(x) sprintf("%.2f%%", x * 100)
+)
+
+colnames(position_dashboard_results) <- c(
+  "Model",
+  "Accuracy",
+  "Sensitivity",
+  "Specificity",
+  "Balanced Accuracy"
+)
+
+knitr::kable(
+  position_dashboard_results,
+  align = c("l", "c", "c", "c", "c", "c"),
+  caption = "Classification Model Performance"
+)
+```
+
+Both of the kNN models considerably outperformed the baseline. Our tuned kNN model achieved an accuracy of 57.23%, which is better than both the initial kNN model and the baseline. Our tuned kNN model also had the highest sensitivity, specificity, and balanced accuracy, indicating that selecting the optimal number of neighbors improved our overall classification performance. 
+
+**Confusion Matrix**
+
+```{r, fig.width=8, fig.height=5.5, out.width="75%"}
+ggplot(
+  position_heatmap,
+  aes(
+    x = Reference,
+    y = Prediction,
+    fill = Proportion
+  )
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = scales::percent(Proportion, accuracy = 0.1)),
+    size = 4
+  ) +
+  scale_fill_gradient(
+    low = "white",
+    high = "#4477AA",
+    labels = scales::percent
+  ) +
+  scale_y_discrete(
+    limits = rev(levels(test_position_y))
+  ) +
+  labs(
+    title = "KNN Position Classification Confusion Matrix",
+    x = "Actual Position",
+    y = "Predicted Position",
+    fill = "Proportion"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 13),
+    panel.grid = element_blank()
+  ) +
+  coord_equal()
+```
+
+We normalized our confusion matrix by actual player position, so that each column sums to 100%. The diagional of the matrix represents the proportion of players at each position who were correctly classified. We can see that our model was generally more likely to misclassify players into neighboring positions. For example, point guards were frequently misclassified as shooting guards, while small forwards were frequently misclassified as shooting guards or power forwards. This shows that players at neighboring positions often have similar statistical profiles, making it difficult for our model to distinguish between them. 
+
+**Classification Performance by Position**
+
+```{r, fig.width=9, fig.height=5, out.width="80%"}
+position_dashboard_class <- position_class_results
+
+position_dashboard_class$Position <- factor(
+  position_dashboard_class$Position,
+  levels = c("PG", "SG", "SF", "PF", "C")
+)
+
+ggplot(
+  position_dashboard_class,
+  aes(x = Position, y = Sensitivity)
+) +
+  geom_col(
+    fill = "#17408B",
+    width = 0.65
+  ) +
+  geom_text(
+    aes(label = scales::percent(Sensitivity, accuracy = 0.1)),
+    vjust = -0.5,
+    size = 4
+  ) +
+  scale_y_continuous(
+    labels = scales::percent,
+    limits = c(0, 1)
+  ) +
+  labs(
+    title = "KNN Classification Sensitivity by Position",
+    x = "Player Position",
+    y = "Sensitivity"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 14)
+  )
+```
+
+Our model was the best at classifying centers and point guards, achieving sensitivities of 81.2% and 74.0%, respectively. This is consistent with our EDA, where we saw notable differences in rebounding and assisting statistics across these two positions. On the other hand, our model struggled the most with classifying small forwards, with a sensitivity of only 35.1%. This is due to small forwards having a combination of offensive and defense responsibilities that mimic profiles of shooting guards or power forwards. 
+
+### Answering the Question {data-height=400}
+
+Our final k nearest neighbors classification model achieved an accuracy of 57.23% and an average balanced accuracy of 73.86%. This is a considerable improvement over the baseline, which had an accuracy of only 25.40%. To answer our question, an NBA player's statistical profile can be used to classify their position with a solid success rate. Our model was particularly effective at identifying the ends of the spectrum, particularly point guards and centers, suggesting that these positions have more distinct statistical profiles. However, our model struggled to distinguish between shooting guards, small forwards, and power forwards. This suggests that there is considerable overlap in the statistical playing profiles of players at neighboring positions. Additional variables, such as player height, weight, and shot location, may help improve our ability to distinguish between positions. Since players can fulfull multiple roles on the court at the coach's discretion, their listed position may not always fully represent their playing style. 
 
 # Conclusions
 
 
 # Team Contributions and References
-
-### References
 
 ### Contributions
 
@@ -467,3 +851,65 @@ text
 **Arjit Sama:** Research questions 3 and 6, 
 
 **Sophia Gavasheli:** Research questions 1 and 2, dashboard design, 
+
+### References {data-height=1000}
+
+**Original Data Sources: Basketball-Reference**
+
+2015–2016 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2016_per_game.html>  
+
+2015–2016 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2016_advanced.html>  
+
+2016–2017 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2017_per_game.html>  
+
+2016–2017 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2017_advanced.html>  
+
+2017–2018 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2018_per_game.html>  
+
+2017–2018 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2018_advanced.html>  
+
+2018–2019 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2019_per_game.html>  
+
+2018–2019 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2019_advanced.html>  
+
+2019–2020 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2020_per_game.html>  
+
+2019–2020 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2020_advanced.html>  
+
+2020–2021 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2021_per_game.html>  
+
+2020–2021 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2021_advanced.html>  
+
+2021–2022 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2022_per_game.html>  
+
+2021–2022 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2022_advanced.html>  
+
+2022–2023 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2023_per_game.html>  
+
+2022–2023 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2023_advanced.html>  
+
+2023–2024 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2024_per_game.html>  
+
+2023–2024 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2024_advanced.html>  
+
+2024–2025 Season Per Game: <https://www.basketball-reference.com/leagues/NBA_2025_per_game.html>  
+
+2024–2025 Season Advanced: <https://www.basketball-reference.com/leagues/NBA_2025_advanced.html>  
+
+**Final Cleaned Dataset**
+
+Our final cleaned and merged dataset (nba_final.csv) contains 5,386 player-season observations, 53 variables, and 1,451 unique NBA players.
+
+[View and Download Our Final Dataset](https://docs.google.com/spreadsheets/d/1CKOg7p9hbBuKfvq3WVamZDgZIxwmz8c5SOKkjNcvRN0/edit?gid=747048368#gid=747048368)
+
+
+
+
+
+
+
+
+
+
+
+
