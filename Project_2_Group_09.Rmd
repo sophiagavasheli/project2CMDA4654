@@ -14,6 +14,10 @@ library(ggplot2)
 library(patchwork)
 library(DT)
 library(kableExtra)
+library(rpart.plot)
+library(dplyr)
+library(randomForest)
+library(tidyr)
 
 knitr::opts_chunk$set(
   echo = FALSE,
@@ -26,14 +30,26 @@ knitr::opts_chunk$set(
   comment = ""
 )
 
-source("eda.R")
-source("data_dictionary.R")
-source("regression1.R")
-source("regression2.R")
-source("regression3.R")
-source("classification1.R")
-source("classification2.R")
-source("classification3.R")
+# load r files in new envs so variable names don't get overwritten
+eda <- new.env()
+sys.source("eda.R", envir = eda)
+data_dic <- new.env()
+sys.source("data_dictionary.R", envir = data_dic)
+
+reg1 <- new.env()
+sys.source("regression1.R", envir = reg1)
+reg2 <- new.env()
+sys.source("regression2.R", envir = reg2)
+reg3 <- new.env()
+sys.source("regression3.R", envir = reg3)
+
+class1 <- new.env()
+sys.source("classification1.R", envir = class1)
+class2 <- new.env()
+sys.source("classification2.R", envir = class2)
+class3 <- new.env()
+sys.source("classification3.R", envir = class3)
+
 nba_data <- read.csv("data/nba_final.csv")
 ```
 
@@ -92,7 +108,7 @@ kbl(data_summary) %>%
 The data dictionary provides descriptions, categories, and data types for all 53 variables included in our final dataset. The table is interactive, so users can search for and sort variables. 
 ```{r}
 DT::datatable(
-  data_dictionary,
+  data_dic$data_dictionary,
   rownames = FALSE,
   filter = "top",
   height = "700px",
@@ -114,10 +130,10 @@ DT::datatable(
 The first performance variable we became interested in exploring was points per game.
 
 ```{r, fig.width=10, fig.height=5, out.width="90%"}
-p6_dashboard <- p6 +
+p6_dashboard <- eda$p6 +
   labs(title = "Points per Game vs.\nTrue Shooting Percentage")
 
-(p1 + p6_dashboard) &
+(eda$p1 + p6_dashboard) &
   theme(
     plot.title = element_text(size = 12),
     plot.subtitle = element_text(size = 10)
@@ -127,10 +143,10 @@ p6_dashboard <- p6 +
 The distribution of points per game is right skewed, with most player season observations averaging less than 10 points per game. A small subset of players average more than 20 points per game, which creates the long right tail of the distribution. Looking at the relationship between points per game and true shooting percentage, we can see that higher scoring players generally have higher shooting efficiency than the least efficient players. There is considerable variation in points per game among players with similar true shooting percentages, which shows that shooting efficiency alone is not enough to explain scoring performance. 
 
 ```{r, fig.width=10, fig.height=5, out.width="90%"}
-p8_dashboard <- p8 +
+p8_dashboard <- eda$p8 +
   labs(title = "Points per Game vs.\nDefensive Rebound Percentage")
 
-(p7 + p8_dashboard) &
+(eda$p7 + p8_dashboard) &
   theme(
     plot.title = element_text(size = 12),
     plot.subtitle = element_text(size = 10)
@@ -144,10 +160,10 @@ We can see a sort of positive relationship between games started and points per 
 The second performance variable we explored was player efficiency rating (PER) which summarizes a players statistical contributions, adjusted for playing time and league pace.
 
 ```{r, fig.width=10, fig.height=5, out.width="90%"}
-p2_dashboard <- p2 +
+p2_dashboard <- eda$p2 +
   labs(title = "Distribution of\nPlayer Efficiency Rating")
 
-p5_dashboard <- p5 +
+p5_dashboard <- eda$p5 +
   labs(title = "Player Efficiency vs.\nTotal Minutes Played")
 
 (p2_dashboard + p5_dashboard) &
@@ -160,10 +176,10 @@ p5_dashboard <- p5 +
 The distribution of Player Efficiency Rating is concentrated around the NBA benchmark of 15, but there are several outliers and extreme observations on both ends of the distribution. From the relationship between PER and total minutes played, we can see that players with very little playing time tend to have way more extreme PER values. As total minutes played increases, PER becomes more stable. From these observations, we have motivation to establish a minimum threshold of 250 total minutes played when exploring player efficiency, which reduces the influence of players with limited playing time. 
 
 ```{r, fig.width=10, fig.height=5, out.width="90%"}
-p10_dashboard <- p10 +
+p10_dashboard <- eda$p10 +
   labs(title = "Player Efficiency vs.\nOffensive Win Shares")
 
-(p9 + p10_dashboard) &
+(eda$p9 + p10_dashboard) &
   theme(
     plot.title = element_text(size = 12),
     plot.subtitle = element_text(size = 10)
@@ -173,7 +189,7 @@ p10_dashboard <- p10 +
 From looking at the relationship between age and PER, we can see that many of the highest PER values belong to players in their mid to late 20s. Across all age groups, there is considerable variation in player effiency, which suggests that age alone is not enough to explain player performance. Also, there appears to be a strong positive relationship between offensive win shares and PER. Players who contribute more to their team's offensive success tend to have higher efficiency ratings, but these two statistics incorporate some of the same performance measures. 
 
 ```{r, fig.width=8, fig.height=5, out.width="70%"}
-p11 +
+eda$p11 +
   theme(
     plot.title = element_text(size = 12),
     plot.subtitle = element_text(size = 10)
@@ -187,10 +203,10 @@ We can see that there is a strong positive relationship between current season P
 In addition to predicting numerical measures of player performance, we were also interested in predicting categorical outcomes. We wanted to explore the characteristics of players who experience breakout seasons and those who return to the NBA the following season. These outcomes allow us to investigate how current-season player statistics can be used to predict future career progression.
 
 ```{r, fig.width=10, fig.height=5, out.width="90%"}
-p13_dashboard <- p13 +
+p13_dashboard <- eda$p13 +
   labs(title = "Playing Time by Breakout Status")
 
-(p12 + p13_dashboard) &
+(eda$p12 + p13_dashboard) &
   theme(
     plot.title = element_text(size = 12),
     plot.subtitle = element_text(size = 10)
@@ -200,10 +216,10 @@ p13_dashboard <- p13 +
 From the graph of age by breakout status, we can see that players who experience a breakout season the following year tend to be younger, with a median age of around 23 compared to a median age of 26 for players who don't experience a breakout season. Players who experience a breakout season tend to have slightly fewer minutes per game in their current season. There is considerable overlap between the distributions, showing that age and playing time alone may not be enough to accurately predict a breakout season. These observations motivated us to investigate a combination of player statistics using classification trees and random forests. 
 
 ```{r, fig.width=10, fig.height=5, out.width="90%"}
-p14_dashboard <- p14 +
+p14_dashboard <- eda$p14 +
   labs(title = "Playing Time by\nNext-Season Return Status")
 
-p15_dashboard <- p15 +
+p15_dashboard <- eda$p15 +
   labs(title = "Age by\nNext-Season Return Status")
 
 (p14_dashboard + p15_dashboard) &
@@ -220,7 +236,7 @@ We can see a difference in playing time between players who return to the NBA th
 The final aspect of player performance we wanted to explore was how statistical playing profiles differ across the five NBA positions: point guard, shooting guard, small forward, power forward, and center. Specifically, we examined how rebounding and assists vary across these positions.
 
 ```{r}
-trb + ast
+eda$trb + eda$ast
 ```
 
 Looking at the distribution of rebounds per game by position, we can see that centers and power forwards tend to average more rebounds per game than players at other positions. This is expected, as these players typically spend more time near the basket. Point guards and shooting guards tend to average fewer rebounds per game. On the other hand, when examining the distribution of assists per game, we can see that point guards have a considerably higher median than all other positions. This is expected, as point guards are typically responsible for facilitating their team's offense and creating scoring opportunities for their teammates.
@@ -237,7 +253,7 @@ This EDA motivated the following research questions:
 
 2. Can current season player statistics predict next season player efficiency rating (PER)? *Method: Multiple Linear Regression*
 
-3. How does player efficiency vary with age, and at what age does predicted efficiency peak?*Method: Natural Cubic Splines*
+3. How does player efficiency vary with age, and at what age does predicted efficiency peak? *Method: Natural Cubic Splines*
 
 **Classification Questions:**
 
@@ -265,28 +281,32 @@ We split the data such that the training data predictors range from 2016-2022 an
 
 ### Results {data-height=2200}
 
+**Regression Tree**
+
 We first fit the tree with `rpart()` on the training data and performed 10-fold cross validation to find the relative error at each tree size.
 
 ```{r}
-q1_cv_plot
+reg1$q1_cv_plot
 ```
 
 We determined the complexity parameter for the tuned tree with the one-standard-error rule (see dashed line in the graph). The tree was pruned with this complexity parameter and it is visualized below:
 
 ```{r}
-rpart.plot(best_tree, extra = 101, roundint = FALSE)
+rpart.plot(reg1$best_tree, extra = 101, roundint = FALSE)
 ```
 
 The points scored per game in the current season (`pts`) determines most of the splits in this tree. 
 
+**Random Forest**
+
 We then fit a random forest with the `randomForest` library on the same training data. We tuned the number of variables tried at each split (`mtry`) by minimizing the out-of-bag error. The final tree had an out of bag error of 10.04216 and used `mtry = 12`. The variable importance plot for the tree can be seen below:
 
 ```{r}
-imp = importance(tuned_tree, type = 1, scale = FALSE) %>% 
+imp = importance(reg1$tuned_tree, type = 1, scale = FALSE) %>% 
   as.data.frame() |> 
   rownames_to_column("variable") %>% 
   rename(IncMSE = `%IncMSE`) %>% 
-  left_join(data_dictionary, by = c("variable" = "Variable"))
+  left_join(data_dic$data_dictionary, by = c("variable" = "Variable"))
 
 ggplot(imp, aes(x = IncMSE, y = fct_reorder(Description, IncMSE))) + 
   geom_col(fill = "steelblue") + 
@@ -306,7 +326,7 @@ Predictions of `next_pts` were generated with the tree and the random forest on 
 We used the null model as our baseline comparison, which predicts the training-set mean of the response for every observation.
 
 ```{r}
-kbl(q1_comp_table) %>%
+kbl(reg1$q1_comp_table) %>%
   kable_styling(bootstrap_options = c("striped", "hover"))
 ```
 
@@ -325,23 +345,61 @@ Can current season player statistics predict next season player efficiency ratin
 
 ### Variables
 
-We decided to use a multiple linear regression model to answer this question. We used the following predictors: age, position, minutes per game, effective field goal percentage, free throw percentage, current season PER, true shooting percentage, total rebound percentage, assists percentage, steals percentage, blocks percentage, turnover percentage, usage percentage, win shares, and percentage of games started.
+We decided to use a multiple linear regression model to answer this question. We used the following predictors: age, position, current season PER, true shooting percentage, total rebound percentage, assists percentage, steals percentage, blocks percentage, turnover percentage, usage percentage, and starter percentage. These variables are a subset of those used for Question 1; we had to remove some from the analysis because they were highly correlated with other variables.
 
-Our outcome was the player efficiency rating (PER) in the next season (`next_per`).
+Our outcome was the player efficiency rating (PER) in the next season (`next_per`). We kept only player seasons with at least 250 total minutes to keep PER stable.
 
 We used the same train-test split as used in Question 1. Training data predictors range from 2016-2022 and `next_per` ranges from 2017-2023. Test set predictors range from 2023-2024 and `next_per` ranges from 2024-2025. 
 
 ### Results
 
-text
+We first fit a full multiple linear regression model with `lm()`. Then we used bidirectional step-wise selection based on minimizing AIC to choose a selected model.
+
+The selected model only dropped the total rebound percentage variable. All coefficients were significant except the coefficient for assists percentage.
+
+We then performed the following model diagnostics:
+
+**Variance Inflation Factor** 
+```{r}
+kbl(reg2$viftab) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"))
+```
+
+The VIF values are below the standard threshold of 10, indication no issues with multicollinearity.
+
+**Residuals**
+
+```{r}
+reg2$qqplot + reg3$resplot
+```
+
+The studentized residuals deviate at the tails from the theoretical quantiles, which suggests they do not follow the assumed normal distribution. The residuals vs fitted values plot also shows that we have many outliers in the response (residuals greater than $|2|$. The constant variance assumption is not violated, since the residuals are randomly distributed around zero. 
+
+**Leverages**
+
+```{r}
+reg2$levplot
+```
+
+The leverage plot shows many outliers in the predictor space as well. 85 points are flagged with leverages greater than the standard threshold (in red).
+
+Due to the presence of outliers in both x and y, we decided to fit a robust regression model, which tries to minimize the effect of outliers. The model was fitted on the same predictors as the selected model. 
 
 ### Baseline Comparison
 
-text
+We used the null model as our baseline comparison.
+
+```{r}
+kbl(reg2$results, digits = 4) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"))
+```
+
 
 ### Answering the Question
 
-text
+From the table we can see that all three models outperform the null model. They have lower RMSE and MAE values and higher $R^2$ values. While the robust regression model has the lowest MAE, its RMSE value is higher than the other models and $R^2$ is lower than that of the full and selected models. The full model had the highest $R^2$ of 0.587. This means that this model explains about 59% of the variation in next season's PER. The model explains a reasonable amount of variation in next season's PER, but there is still a significant portion of variance that is unexplained. There could be other variables not capture in the model, like player injuries, coaching, and random variation in performance. Further analysis could involve using non-linear methods to better capture the interactions between the existing predictors.
+
+To answer the question, current season statistics can reasonably predict next season's PER. 
 
 # Question 3 {data-navmenu="Methods and Results"}
 
@@ -356,16 +414,16 @@ To answer this question, we fit a natural cubic spline. Our response was Player 
 
 ### Results {data-height=2000}
 
-We chose the spline's degrees of freedom with 10-fold cross validation, which selected `r q3_best_df` degrees of freedom.
+We chose the spline's degrees of freedom with 10-fold cross validation, which selected `r reg3$q3_best_df` degrees of freedom.
 
 ```{r}
-q3_cv_plot
+reg3$q3_cv_plot
 ```
 
-We then fit the natural cubic spline on the training data and plotted the fitted curve over the data. Predicted efficiency rises through a player's early and mid 20s and peaks at age `r q3_peak_age`, then declines.
+We then fit the natural cubic spline on the training data and plotted the fitted curve over the data. Predicted efficiency rises through a player's early and mid 20s and peaks at age `r reg3$q3_peak_age`, then declines.
 
 ```{r}
-q3_fit_plot
+reg3$q3_fit_plot
 ```
 
 ### Baseline Comparison
@@ -373,13 +431,13 @@ q3_fit_plot
 We compared the spline against two baselines on the test set: the null model, which predicts the training-set mean PER for every player, and a simple linear model of PER on age.
 
 ```{r}
-kbl(q3_comp_table) %>%
+kbl(reg3$q3_comp_table) %>%
   kable_styling(bootstrap_options = c("striped", "hover"))
 ```
 
 ### Answering the Question
 
-From the table, the spline has the lowest test RMSE and MAE and the highest $R^2$, beating both the null baseline and the simple linear model. This means efficiency genuinely varies with age in a way a straight line cannot capture: a line can only move in one direction, while the spline captures PER rising into the mid-to-late 20s and declining afterward. The curve peaks at age `r q3_peak_age`.
+From the table, the spline has the lowest test RMSE and MAE and the highest $R^2$, beating both the null baseline and the simple linear model. This means efficiency genuinely varies with age in a way a straight line cannot capture: a line can only move in one direction, while the spline captures PER rising into the mid-to-late 20s and declining afterward. The curve peaks at age `r reg3$q3_peak_age`.
 
 That said, the $R^2$ is only about 0.03, so age explains just a small share of the variation in PER, since players of the same age still differ substantially. One caveat is survivorship bias: mostly the better players remain in the league past 35, so the decline at older ages is likely steeper than the curve suggests.
 
@@ -409,8 +467,8 @@ We split the data chronologically so that the training set contained current sea
 First, we fit a classification tree using all the predictor variables that we identified. Then, we grew a larger tree and performed 10 fold cross validation to see the relationship between tree complexity and CV deviance. Cross validation preferred a very small tree based just on age, but we selected a classification tree with six terminal nodes so that we could explore additional relationships while maintaining interpretability. 
 
 ```{r, fig.width=10, fig.height=5, out.width="85%"}
-plot(breakout_tree_final, lwd = 2)
-text(breakout_tree_final, pretty = 0, cex = 0.8)
+plot(class1$breakout_tree_final, lwd = 2)
+text(class1$breakout_tree_final, pretty = 0, cex = 0.8)
 ```
 
 Age determines most of the splits in the final tree, showing that it is an important predictor of breakout seasons. This is consistent with our EDA, where we saw that players who had breakout seasons tended to be younger. Only one of the six terminal nodes predicts a breakout season, indicating that the classification tree struggles to identify players who will experience a breakout. 
@@ -419,11 +477,18 @@ Age determines most of the splits in the final tree, showing that it is an impor
 
 Then, we fit a random forest consisting of 500 classification trees. We tuned the number of predictor variables considered at each split (mtry) by minimizing the out of bag classification error. Our final random forest used an mtry value of 2 and achieved an OOB error rate of about 23.67%.
 
-```{r, fig.width=10, fig.height=5, out.width="85%"}
-varImpPlot(
-  breakout_rf_final,
-  main = "Random Forest Variable Importance"
-)
+```{r}
+imp = importance(class1$breakout_rf_final, type = 1, scale = FALSE) %>% 
+  as.data.frame() %>% 
+  rownames_to_column("variable") %>% 
+    left_join(data_dic$data_dictionary, by = c("variable" = "Variable"))
+
+ggplot(imp, aes(x = MeanDecreaseAccuracy, y = fct_reorder(Description, MeanDecreaseAccuracy))) + 
+  geom_col(fill = "steelblue") + 
+  labs(
+    title = "Variable Importance Plot",
+    x = "Decrease in prediction accuracy when the variable is shuffled",
+    y = NULL)
 ```
 
 We can see that age was the most important predictor in our random forest, which is similar to the findings from our classification tree. Minutes per game was also an important predictor, along with points per game, player efficiency rating, and win shares.
@@ -434,7 +499,7 @@ We can see that age was the most important predictor in our random forest, which
 The baseline that we used was the no information baseline, which predicts taht every player will not experience a breakout season, since this is the majority class. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since the majority of players don't experience breakout seasons, it is important to consider other metrics other than accuracy. 
 
 ```{r}
-breakout_dashboard_results <- breakout_results
+breakout_dashboard_results <- class1$breakout_results
 
 breakout_dashboard_results[, 2:5] <- lapply(
   breakout_dashboard_results[, 2:5],
@@ -459,14 +524,14 @@ knitr::kable(
 The random forest achieved the highest accuracy, sensitivity, and balanced accuracy.
 
 ```{r, fig.width=7, fig.height=4.5, out.width="65%"}
-breakout_confusion <- as.data.frame(rf_cm$table)
+breakout_confusion <- as.data.frame(class1$rf_cm$table)
 
 ggplot(breakout_confusion,
        aes(x = Reference, y = Prediction, fill = Freq)) +
   geom_tile(color = "white") +
   geom_text(aes(label = Freq), size = 6) +
   scale_fill_gradient(
-    low = "red",
+    low = "red3",
     high = "#4477AA"
   ) +
   scale_x_discrete(labels = c("No Breakout", "Breakout")) +
@@ -514,12 +579,12 @@ return_model_comparison <- data.frame(
     "Full Logistic Regression"
   ),
   AIC = c(
-    AIC(return_logit),
-    AIC(return_logit_final)
+    AIC(class2$return_logit),
+    AIC(class2$return_logit_final)
   ),
   BIC = c(
-    BIC(return_logit),
-    BIC(return_logit_final)
+    BIC(class2$return_logit),
+    BIC(class2$return_logit_final)
   )
 )
 
@@ -537,7 +602,7 @@ The full logistic regression model achieved a lowe AIC and BIC than the initial 
 
 ```{r, fig.width=9, fig.height=5, out.width="80%"}
 ggplot(
-  return_grid,
+  class2$return_grid,
   aes(
     x = minutes_per_game,
     y = probability,
@@ -572,7 +637,7 @@ We can clearly see that the predicted probability of returning to the NBA genera
 
 ```{r, fig.width=7, fig.height=5, out.width="65%"}
 plot(
-  return_roc,
+  class2$return_roc,
   col = "steelblue",
   lwd = 2,
   legacy.axes = TRUE,
@@ -597,7 +662,7 @@ Our final model achieved an AUC of 0.837. This indicates that our model has a go
 We used the no information baseline as our baseline model, which predicts that every player will return to the NBA the following season, since this is the majority class. We evaluated our models using accuracy, sensitivity, specificity, balanced accuracy, and AUC.
 
 ```{r}
-return_dashboard_results <- return_results
+return_dashboard_results <- class2$return_results
 
 return_dashboard_results[, 2:5] <- lapply(
   return_dashboard_results[, 2:5],
@@ -635,7 +700,7 @@ who did not return to the NBA, while the baseline model was
 unable to correctly identify any of these players.
 
 ```{r, fig.width=7, fig.height=4.5, out.width="65%"}
-return_confusion <- as.data.frame(logit_cm_return$table)
+return_confusion <- as.data.frame(class2$logit_cm_return$table)
 
 ggplot(
   return_confusion,
@@ -644,8 +709,8 @@ ggplot(
   geom_tile(color = "white") +
   geom_text(aes(label = Freq), size = 6) +
   scale_fill_gradient(
-    low = "red",
-    high = "#4477AA"
+    low = "red3",
+    high = "steelblue"
   ) +
   scale_x_discrete(
     labels = c("Did Not Return", "Returned")
@@ -683,10 +748,10 @@ Can we classify an NBA player's position based on their statistical playing prof
 
 ### Variables {data-height=400}
 
-**Response Variable:** Player position (Point Guard, Shooting Guard,
-Small Forward, Power Forward, Center)
+Our response variable is player position (Point Guard, Shooting Guard,
+Small Forward, Power Forward, Center).
 
-**Predictor Variables:** Assist percentage, offensive rebound percentage, defensive rebound percentage, block percentage, steal percentage, three-point attempt rate, free throw rate, usage percentage
+The predictors we used are assists percentage, offensive rebound percentage, defensive rebound percentage, block percentage, steal percentage, three-point attempt rate, free throw rate, and usage percentage.
 
 We chose these predictor variables because they show different aspects of a player's playing style and responsibilities on the court. We used percentage and rate based statistics instead of per game statistics to reduce the influence of playing time. We split our data chronologically, using observations from 2016-2023 as our training set and observations from 2024-2025 as our test set. Since K-nearest neighbors is a distance based classification method, we standardized our predictor variables using the means and standard deviations of the training data. This prevents variables with larger scales from disproportionately influencing our predictions.  
 
@@ -701,19 +766,19 @@ First, we fit a k nearest neighbors model classification model using 5 neighbors
 We performed 10 fold cross validation on our training data, evaluating values of k ranging from 1-100. Within each fold, we standardized the predictor variables using the means and standard deviations of the corresponding training fold. 
 
 ```{r, fig.width=9, fig.height=5, out.width="80%"}
-ggplot(cv_results_position, aes(x = k, y = Error)) +
-  geom_line(color = "#17408B", linewidth = 0.8) +
-  geom_point(color = "#17408B", size = 1.5) +
+ggplot(class3$cv_results_position, aes(x = k, y = Error)) +
+  geom_line(color = "steelblue", linewidth = 0.8) +
+  geom_point(color = "steelblue", size = 1.5) +
   geom_vline(
-    xintercept = best_k_position,
-    color = "#C8102E",
+    xintercept = class3$best_k_position,
+    color = "red3",
     linetype = "dashed",
     linewidth = 1
   ) +
   scale_y_continuous(labels = scales::percent) +
   labs(
     title = "KNN Cross-Validation Error",
-    subtitle = paste("Optimal number of neighbors:", best_k_position),
+    subtitle = paste("Optimal number of neighbors:", class3$best_k_position),
     x = "Number of Neighbors (k)",
     y = "Cross-Validation Error Rate"
   ) +
@@ -731,7 +796,7 @@ The cross validation error was minimized when k = 18, resulting in a cross valid
 We used the no information baseline s our baseline model, which predicts that every player is a shooting guard, since that is the most frequently observed position in our training dataset. We evaluated our models using accuracy, sensitivity, specificity, and balanced accuracy. Since we are doing multiclass classification, sensitivity, specificity, and balanced accuracy were calculated separately for each position and then averaged across the five different positions.
 
 ```{r}
-position_dashboard_results <- position_results
+position_dashboard_results <- class3$position_results
 
 position_dashboard_results[, 2:5] <- lapply(
   position_dashboard_results[, 2:5],
@@ -759,7 +824,7 @@ Both of the kNN models considerably outperformed the baseline. Our tuned kNN mod
 
 ```{r, fig.width=8, fig.height=5.5, out.width="75%"}
 ggplot(
-  position_heatmap,
+  class3$position_heatmap,
   aes(
     x = Reference,
     y = Prediction,
@@ -773,11 +838,11 @@ ggplot(
   ) +
   scale_fill_gradient(
     low = "white",
-    high = "#4477AA",
+    high = "steelblue",
     labels = scales::percent
   ) +
   scale_y_discrete(
-    limits = rev(levels(test_position_y))
+    limits = rev(levels(class3$test_position_y))
   ) +
   labs(
     title = "KNN Position Classification Confusion Matrix",
@@ -798,7 +863,7 @@ We normalized our confusion matrix by actual player position, so that each colum
 **Classification Performance by Position**
 
 ```{r, fig.width=9, fig.height=5, out.width="80%"}
-position_dashboard_class <- position_class_results
+position_dashboard_class <- class3$position_class_results
 
 position_dashboard_class$Position <- factor(
   position_dashboard_class$Position,
@@ -810,7 +875,7 @@ ggplot(
   aes(x = Position, y = Sensitivity)
 ) +
   geom_col(
-    fill = "#17408B",
+    fill = "steelblue",
     width = 0.65
   ) +
   geom_text(
@@ -846,11 +911,11 @@ Our final k nearest neighbors classification model achieved an accuracy of 57.23
 
 ### Contributions
 
-**Arnav Kumar:** Finding the dataset, data cleaning and EDA, research questions 4 and 5
+**Arnav Kumar:** Finding the dataset, data cleaning and EDA, and research questions 4 and 5.
 
-**Arjit Sama:** Research questions 3 and 6, 
+**Arjit Sama:** Research questions 3 and 6, abstract, and conclusion.
 
-**Sophia Gavasheli:** Research questions 1 and 2, dashboard design, 
+**Sophia Gavasheli:** Research questions 1 and 2, dashboard design and formatting.
 
 ### References {data-height=1000}
 
