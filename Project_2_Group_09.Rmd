@@ -900,7 +900,7 @@ Our final k nearest neighbors classification model achieved an accuracy of 57.23
 
 Our final cleaned and merged dataset (nba_final.csv) contains 5,386 player-season observations, 53 variables, and 1,451 unique NBA players.
 
-[View and Download Our Final Dataset](https://docs.google.com/spreadsheets/d/1CKOg7p9hbBuKfvq3WVamZDgZIxwmz8c5SOKkjNcvRN0/edit?gid=747048368#gid=747048368)
+[View and Download Our Final Dataset](https://drive.google.com/file/d/1b3chxfSoKncZW0tPaJc8yVZ881qxA1wt/view)
 
 
 
