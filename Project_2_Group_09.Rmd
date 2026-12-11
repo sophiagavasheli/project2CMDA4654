@@ -46,7 +46,7 @@ include_graphics("nba.png")
 
 ##
 
-abstract
+This project examines individual performance of NBA players based on data obtained from Basketball-Reference that covers ten seasons, from 2015-2016 to 2024-2025, comprising 5,386 observations for 1,451 players and 53 variables. Combining per-game and advanced statistics, we examine, predict, and classify player performance based on six research questions, namely three regression and three classification problems. To predict points per game next season we employ regression tree and random forest models. To predict player efficiency rating next season, we utilize multiple linear regression. To explore the relationship between efficiency and age, we develop a natural cubic spline model. To predict breakout seasons we apply classification tree and random forest models. To predict whether a player returns next season, we use logistic regression. And finally, to classify a player's position we use the k-nearest neighbors algorithm. All models are tested on held-out data and compared to baseline model performance. Specifically, we discovered that there is a strong relationship between current season stats and next season's scoring and efficiency, that a player's peak efficiency occurs at age 28 before decreasing, that a player's position can be predicted from their statistical profile with about 57% accuracy, and that it is possible to predict whether a player returns to the league the next season. It must be noted that predicting a breakout season was difficult using only box score statistics.
 
 # Data and Dictionary
 
@@ -840,6 +840,18 @@ Our model was the best at classifying centers and point guards, achieving sensit
 Our final k nearest neighbors classification model achieved an accuracy of 57.23% and an average balanced accuracy of 73.86%. This is a considerable improvement over the baseline, which had an accuracy of only 25.40%. To answer our question, an NBA player's statistical profile can be used to classify their position with a solid success rate. Our model was particularly effective at identifying the ends of the spectrum, particularly point guards and centers, suggesting that these positions have more distinct statistical profiles. However, our model struggled to distinguish between shooting guards, small forwards, and power forwards. This suggests that there is considerable overlap in the statistical playing profiles of players at neighboring positions. Additional variables, such as player height, weight, and shot location, may help improve our ability to distinguish between positions. Since players can fulfull multiple roles on the court at the coach's discretion, their listed position may not always fully represent their playing style. 
 
 # Conclusions
+
+### Regression Findings
+
+In all three of our regression questions, we have established that current season statistics help to predict the future performance of a player. Using the random forest, we were able to predict the points per game for the next season, where the current season scoring statistic proved to be the most powerful predictor. In the multiple linear regression, we established that the current season statistics can be used to predict the player efficiency rating for the next season. Modeling the efficiency of players using the natural cubic spline, we established that PER increases through a player's early to mid 20s, peaks at 28, and decreases thereafter.
+
+### Classification Findings
+
+For classification, however, our results were less clear-cut. Logistic regression can predict whether a player returns to the league the next year, achieving an accuracy rate of around 82%, with an AUC of 0.837 and using age and minutes played per game as the major predictors. The k-nearest neighbors classifier could classify the player's position at around 57% accuracy, which is more than double the 25% baseline, and was most accurate in predicting point guards and centers, whose box score statistics have the clearest patterns. The prediction of breakout years was our toughest problem, since the models barely did better than the baseline and often failed to find the players who had breakout years.
+
+### Why It Matters
+
+In summary, the statistics of a player do contain valuable information regarding not only his role but also his potential future success. This type of analysis is used by teams in player scouting and development. However, it has been shown that the use of box score statistics does have its limits; for instance, the occurrence of breakout seasons cannot be predicted without additional information.
 
 
 # Team Contributions and References
